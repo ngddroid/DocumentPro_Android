@@ -48,6 +48,7 @@ public class MyApplication extends Application
         if (mInstance == null) {
             setInstance(this);
         }
+        Constants.initDirectories(this);
         MultiLanguages.init(this);
         appOpenAdManager = new AdsUtils.AppOpenAdManager();
         com.google.android.gms.ads.MobileAds.initialize(this, initializationStatus -> {

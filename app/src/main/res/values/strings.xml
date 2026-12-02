@@ -583,7 +583,7 @@
     <string name="sodk_editor_open_saved_document_title" translatable="false">Open saved document?</string>
     <string name="sodk_editor_open_saved_document_message" translatable="false">Would you like to open the saved document?</string>
     <string name="sodk_editor_alert_dialog_style">sodk_editor_alert_dialog_style</string>
-    <string name="app_sodk_editor_alert_button_color">@color/colorPrimary</string>
+    <string name="app_sodk_editor_alert_button_color">@color/colorAccent</string>
     <string name="app_sodk_editor_discard">Discard</string>
     <string name="editor_scientific" translatable="false">Scientific</string>
     <string name="editor_search" translatable="false">Search</string>
@@ -1141,7 +1141,7 @@
     <string name="str_action_convert">Convert</string>
     <string name="toolbar_title_convert_image_to_pdf">Convert image to PDF</string>
     <string name="action_skip">Skip</string>
-    <string name="action_get_start">Get Start</string>
+    <string name="action_get_start">Get Started</string>
     <string name="dialog_exit_feedback_title">Are you satisfied with PDF Reader?</string>
     <string name="dialog_exit_feedback_message">If you have a trouble when reading files, click to feedback to us</string>
     <string name="action_exit_app">Tap here to exit app</string>
@@ -1411,6 +1411,13 @@
     <string name="desc_unlock_pdf">Remove password protection</string>
     <string name="desc_image_to_pdf">Convert images to PDF</string>
     <string name="desc_save_as_image">Save PDF pages as images</string>
+
+    <!-- Bottom Navigation Bar Text -->
+    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_recent">Recent</string>
+    <string name="bottom_nav_files">Files</string>
+    <string name="bottom_nav_tools">Tools</string>
+    <string name="bottom_nav_settings">Settings</string>
 
     <string name="onboarding_title_editing_tools">Multiple Editing Tools</string>
     <string name="onboarding_title_all_in_one">All-in-one Documents</string>

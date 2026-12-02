@@ -254,6 +254,8 @@
     <string name="dialog_sort_size_small_to_large">จากเล็กไปหาใหญ่</string>
     <string name="dialog_exporting_images_title">กำลังส่งออกภาพ…</string>
     <string name="label_general">ทั่วไป</string>
+    <string name="label_display">การแสดงผล</string>
+    <string name="label_support">การสนับสนุน</string>
     <string name="toolbar_title_select_file">เลือกไฟล์</string>
     <string name="toolbar_title_choose_language">เลือกภาษา</string>
     <string name="message_recent_files_empty">ไฟล์ที่คุณดูล่าสุดจะปรากฏที่นี่</string>
@@ -375,5 +377,38 @@
     <string name="onboarding_description_modify_text">ดู จัดการ และจัดระเบียบเอกสารทั้งหมดของคุณในที่เดียว ทั้ง PDF, Word, Excel, PPT และอื่นๆ</string>
     <string name="onboarding_description_streamline">แปลงรูปภาพของคุณเป็น PDF คุณภาพสูงด้วยการแตะเพียงครั้งเดียว รวดเร็ว ง่าย และปลอดภัย</string>
     <string name="onboarding_description_convert_picture">แปลงรูปภาพใดๆ เป็น PDF ด้วยการแตะเพียงครั้งเดียว</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">อ่านเอกสารทั้งหมดของคุณได้อย่างง่ายดาย</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">ไดเรกทอรี</string>
+    <string name="bottom_nav_files">ไฟล์</string>
+    <string name="bottom_nav_tools">เครื่องมือ</string>
+    <string name="bottom_nav_settings">การตั้งค่า</string>
+    <string name="label_pdf_tools">เครื่องมือ PDF</string>
+    <string name="desc_view_pdf">เปิดและอ่านไฟล์ PDF ได้อย่างง่ายดาย</string>
+    <string name="tool_tittle_merge">รวม PDF</string>
+    <string name="desc_merge_pdf">รวมไฟล์ PDF หลายไฟล์</string>
+    <string name="desc_compress_pdf">ลดขนาดไฟล์ PDF</string>
+    <string name="desc_print_pdf">พิมพ์เอกสาร PDF</string>
+    <string name="desc_split_pdf">แยกหน้าจาก PDF</string>
+    <string name="label_security">ความปลอดภัย</string>
+    <string name="desc_lock_pdf">ป้องกัน PDF ด้วยรหัสผ่าน</string>
+    <string name="desc_unlock_pdf">ลบการป้องกันด้วยรหัสผ่าน</string>
+    <string name="label_convert_editor">แปลงและตัวแก้ไข</string>
+    <string name="desc_image_to_pdf">แปลงรูปภาพเป็น PDF</string>
+    <string name="desc_save_as_image">บันทึกหน้า PDF เป็นรูปภาพ</string>
+    <string name="desc_file_manager">จัดการและจัดระเบียบไฟล์ของคุณ</string>
+    <string name="desc_share_with_friends">แชร์กับเพื่อน</string>
+    <string name="desc_rate_us_on_store">ให้คะแนนเราในร้านค้า</string>
+    <string name="desc_feedback_suggestions">ส่งความคิดเห็นของคุณให้เรา</string>
+    <string name="desc_privacy_policy">อ่านนโยบายความเป็นส่วนตัวของเรา</string>
+    <string name="desc_choose_preferred_language">เลือกภาษาที่คุณต้องการ</string>
 
 </resources>

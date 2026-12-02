@@ -71,6 +71,12 @@ public class FragmentMerge extends Fragment implements OnPdfTapListener {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        new LoadMergedPdfFilesTask(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
+    @Override
     public void onPdfTap(PDFReaderModel pdfModel) {
         // PdfUtils.openPDF(mActivity, pdfModel);
         File file = new File(pdfModel.getAbsolutePath_PDFModel());

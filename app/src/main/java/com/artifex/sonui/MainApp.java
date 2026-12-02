@@ -42,6 +42,7 @@ public class MainApp extends MyApplication {
 
     public void onCreate() {
         context = this;
+        android.os.StrictMode.setVmPolicy(new android.os.StrictMode.VmPolicy.Builder().build());
         initArtifexResources();
         this.a();
         super.onCreate();

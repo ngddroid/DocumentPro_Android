@@ -80,6 +80,7 @@ public class RemovePdfPasswordDialog extends Dialog {
             PDDocument pdDocument;
             if (passwordInputField.getText() != null && passwordInputField.getText().length() > 0) {
                 try {
+                    errorTextView.setText(R.string.dialog_invalid_password);
                     pdDocument = PDDocument.load(new File(pdfReaderModel.getAbsolutePath_PDFModel()), passwordInputField.getText().toString());
                     pdDocument.close();
                     if (passwordClickListener != null) {
@@ -95,6 +96,7 @@ public class RemovePdfPasswordDialog extends Dialog {
                 ObjectAnimator objectAnimator = ViewUtils.shakeAnimation(dialogRootLayout);
                 objectAnimator.start();
                 errorTextView.setText(R.string.toast_please_set_password);
+                errorContainer.setVisibility(View.VISIBLE);
             }
         });
     }

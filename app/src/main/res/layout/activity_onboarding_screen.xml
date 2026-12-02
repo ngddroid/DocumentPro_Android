@@ -8,9 +8,14 @@
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/guide_vp"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.constraintlayout.widget.Guideline
@@ -61,9 +66,33 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/prev_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="12dp"
+            android:gravity="center"
+            android:minWidth="60dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/next_layout"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/prev_start_tv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:text="Previous"
+                android:textColor="@color/app_text_gray"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/next_layout"
             android:layout_width="wrap_content"
-            android:layout_height="25dp"
+            android:layout_height="32dp"
             android:layout_marginEnd="24dp"
             android:gravity="center"
             android:minWidth="80dp"

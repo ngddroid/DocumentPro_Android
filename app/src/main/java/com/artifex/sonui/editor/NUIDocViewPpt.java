@@ -53,7 +53,7 @@ public class NUIDocViewPpt extends NUIDocView {
     }
 
     protected DocView createMainView(Activity var1) {
-        DocPowerPointView var2 = new DocPowerPointView(var1);
+        MagnifierDocPowerPointView var2 = new MagnifierDocPowerPointView(var1);
         this.btnListBullets.setVisibility(GONE);
         this.btnListNumbers.setVisibility(GONE);
         return var2;

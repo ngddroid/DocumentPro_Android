@@ -38,6 +38,13 @@
     <string name="title_toolbar_powerpoint">पॉवरपॉइंट फ़ाइलें</string>
     <string name="tittle_toolbar_word">शब्द फ़ाइलें</string>
 
+    <!--<string name="document_word">वर्ड</string>
+    <string name="document_excel">एक्सेल</string>
+    <string name="document_ppt">पीपीटी</string>
+    <string name="document_pdf">पीडीएफ</string>
+    <string name="document_txt">टेक्स्ट</string>
+    <string name="document_directories">निर्देशिकाएँ</string>-->
+
     <string name="toast_permission_required">अनुमति चाहिए!</string>
     <string name="toast_no_file_manager_available">कोई फ़ाइल प्रबंधक उपलब्ध नहीं है</string>
 
@@ -212,13 +219,13 @@
     <string name="toast_required_permission">अनुमति चाहिए!</string>
     <string name="hint_search_files">फ़ाइलें खोजें…</string>
     <string name="message_please_wait">कृपया प्रतीक्षा करें…</string>
-    <string name="tool_title_your_pdf">आपका पीडीएफ</string>
+    <string name="tool_title_your_pdf">आपका PDF</string>
     <string name="tool_title_split_pdf">पीडीएफ विलय</string>
-    <string name="tool_tittle_print">छाप</string>
-    <string name="tool_tittle_split">पीडीएफ को विभाजित करें</string>
-    <string name="tool_title_compress_pdf">पीडीएफ को कंप्रेस करें</string>
+    <string name="tool_tittle_print">Print</string>
+    <string name="tool_tittle_split">PDF को विभाजित करें</string>
+    <string name="tool_title_compress_pdf">PDF को कंप्रेस करें</string>
     <string name="tool_tittle_share_as_photo">फोटो के रूप में साझा करें</string>
-    <string name="tool_tittle_image_to_pdf">पीडीएफ में छवि</string>
+    <string name="tool_tittle_image_to_pdf">फोटो से पीडीएफ</string>
     <string name="tool_title_browse_pdf">पीडीएफ ब्राउज़ करें</string>
     <string name="tool_tittle_pdf_to_image">छवि के रूप में सहेजें</string>
     <string name="tool_tittle_lock_pdf">पीडीएफ लॉक करें</string>
@@ -410,5 +417,29 @@
     <string name="onboarding_description_modify_text">अपने सभी दस्तावेज़ों को एक ही स्थान पर देखें, प्रबंधित करें और व्यवस्थित करें। पीडीएफ, वर्ड, एक्सेल, पीपीटी और बहुत कुछ।</string>
     <string name="onboarding_description_streamline">केवल एक टैप में अपनी छवियों को उच्च गुणवत्ता वाले पीडीएफ में बदलें। तेज़, आसान और सुरक्षित।</string>
     <string name="onboarding_description_convert_picture">किसी भी तस्वीर को एक टैप में पीडीएफ में बदलें</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">ऑल डॉक</font> रीडर</string>
+    <string name="home_header_subtitle">अपने सभी दस्तावेज़ आसानी से पढ़ें</string>
+    <string name="bottom_nav_files">फ़ाइलें</string>
+    <string name="bottom_nav_tools">टूल्स</string>
+    <string name="bottom_nav_settings">सेटिंग्स</string>
+    <string name="label_pdf_tools">पीडीएफ टूल्स</string>
+    <string name="desc_view_pdf">पीडीएफ फाइलें आसानी से खोलें और पढ़ें</string>
+    <string name="tool_tittle_merge">PDF मर्ज करें</string>
+    <string name="desc_merge_pdf">एकाधिक पीडीएफ फाइलों को मिलाएं</string>
+    <string name="desc_compress_pdf">पीडीएफ फाइल का आकार कम करें</string>
+    <string name="desc_print_pdf">पीडीएफ दस्तावेज़ प्रिंट करें</string>
+    <string name="desc_split_pdf">पीडीएफ से पेज निकालें</string>
+    <string name="label_security">सुरक्षा</string>
+    <string name="desc_lock_pdf">अपने पीडीएफ को पासवर्ड से सुरक्षित करें</string>
+    <string name="desc_unlock_pdf">पासवर्ड सुरक्षा हटाएं</string>
+    <string name="label_convert_editor">कन्वर्ट और संपादक</string>
+    <string name="desc_image_to_pdf">छवियों को पीडीएफ में बदलें</string>
+    <string name="desc_save_as_image">पीडीएफ पेजों को छवियों के रूप में सहेजें</string>
+    <string name="desc_file_manager">अपनी फ़ाइलों को प्रबंधित और व्यवस्थित करें</string>
+    <string name="navigation_language">भाषा</string>
+    <string name="desc_choose_preferred_language">अपनी पसंदीदा भाषा चुनें</string>
 
 </resources>

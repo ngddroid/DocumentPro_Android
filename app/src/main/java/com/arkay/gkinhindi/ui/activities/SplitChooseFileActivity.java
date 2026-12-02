@@ -80,7 +80,7 @@ public class SplitChooseFileActivity extends AppCompatActivity implements OnThum
             return insets;
         });
         setupToolbar();
-        tempPdfImagesDirectory = Environment.getExternalStorageDirectory() + "/Pictures/AllPdf/tmp/";
+        tempPdfImagesDirectory = new File(getCacheDir(), "AllPdf/tmp/").getAbsolutePath() + "/";
         initializeViews();
         Intent intent = getIntent();
         if (intent != null) {

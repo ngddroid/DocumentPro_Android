@@ -92,12 +92,14 @@ public class NUIActivity extends BaseActivity {
             int i2 = extras.getInt("START_PAGE");
             fromString = SOFileState.fromString(extras.getString("STATE"), SOFileDatabase.getDatabase());
             string = extras.getString("FOREIGN_DATA", null);
-            boolean z5 = extras.getBoolean("IS_TEMPLATE", true);
+            boolean isFromExplorer = extras.getBoolean("STARTED_FROM_EXPLORER", false);
+            boolean z5 = extras.getBoolean("IS_TEMPLATE", !isFromExplorer);
             String string2 = extras.getString("CUSTOM_DOC_DATA");
-            if (fromString == null && !z) {
+            if (fromString == null && !z && intent.getData() == null && !isFromExplorer) {
                 fromString = SOFileState.getAutoOpen(this);
                 if (fromString != null) {
-                    z4 = z3;
+                    // clear after use to avoid stale auto‑open
+                    SOFileState.clearAutoOpen(this);
                 }
             }
             z3 = z4;
@@ -109,7 +111,7 @@ public class NUIActivity extends BaseActivity {
             fromString = null;
             string = null;
             str = string;
-            z2 = true;
+            z2 = false;
             i = 1;
         }
         if (str == null) {
@@ -246,7 +248,7 @@ public class NUIActivity extends BaseActivity {
         }
 
         if (Utilities.isChromebook(this)) {
-            PrintHelperPdf.setPrinting(false);
+            PrintHelperPdf.setPrinting(true);
         }
 
         super.onPause();

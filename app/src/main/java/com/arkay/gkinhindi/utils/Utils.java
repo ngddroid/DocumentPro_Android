@@ -12,6 +12,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -44,6 +45,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import android.webkit.MimeTypeMap;
+import java.util.Locale;
 
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.pdf.PdfReader;
@@ -56,6 +60,8 @@ import com.arkay.gkinhindi.adapter_reader.FileListAdapter;
 import com.arkay.gkinhindi.adapter_reader.MergeFileSelectionAdapter;
 
 import com.arkay.gkinhindi.database.DatabaseHelper;
+import com.arkay.gkinhindi.database.DocumentTracker;
+import com.arkay.gkinhindi.viewmodel.DataSingletonRecent;
 import com.arkay.gkinhindi.clickListener.MoreClickListener;
 import com.arkay.gkinhindi.clickListener.OnConfirmClickListener;
 import com.arkay.gkinhindi.clickListener.SortingListener;
@@ -83,6 +89,7 @@ import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -134,32 +141,61 @@ public class Utils {
         }
     }
 
-    public static PDFReaderModel unlockPdfFile(PDFReaderModel pdfModel, String password) {
+    public static void registerCreatedPdf(Context context, File file) {
+        if (context == null || file == null || !file.exists() || file.length() == 0) return;
         try {
-            String path = Constants.DIRECTORY_LOCKED_PDF;
-            File file2 = new File(path);
-            if (!file2.exists()) {
-                file2.mkdirs();
-            }
-            String filePathNeW = path + "Unlock_" + pdfModel.getName_PDFModel();
+            DocumentTracker.getInstance(context).recordDocument(file, DocumentTracker.SOURCE_PROCESSED);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
-            PDDocument document = PDDocument.load(new File(pdfModel.getAbsolutePath_PDFModel()), password);
+    public static PDFReaderModel unlockPdfFile(PDFReaderModel pdfModel, String password) throws Exception {
+        if (pdfModel == null || pdfModel.getAbsolutePath_PDFModel() == null) {
+            throw new IllegalArgumentException("PDF model or path is null");
+        }
+        String path = Constants.DIRECTORY_LOCKED_PDF;
+        File file2 = new File(path);
+        if (!file2.exists()) {
+            file2.mkdirs();
+        }
+        String cleanName = pdfModel.getName_PDFModel();
+        if (cleanName == null || cleanName.trim().isEmpty()) {
+            cleanName = "Document.pdf";
+        }
+        String outputFileName = cleanName.startsWith("Locked") ? "Unlock_" + cleanName.substring(6) : "Unlock_" + cleanName;
+        if (!outputFileName.toLowerCase().endsWith(".pdf")) {
+            outputFileName = outputFileName + ".pdf";
+        }
+        String filePathNeW = path + outputFileName;
+
+        PDDocument document = null;
+        try {
+            document = PDDocument.load(new File(pdfModel.getAbsolutePath_PDFModel()), password);
             document.setAllSecurityToBeRemoved(true);
             document.save(filePathNeW);
-
-            final File file = new File(filePathNeW);
-            PDFReaderModel fileHolderModel = new PDFReaderModel();
-            fileHolderModel.setName_PDFModel(file.getName());
-            fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
-            fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
-            fileHolderModel.setProtected_PDFModel(false);
-            fileHolderModel.setLength_PDFModel(file.length());
-            fileHolderModel.setLastModified_PDFModel(file.lastModified());
-            fileHolderModel.setDirectory_PDFModel(file.isDirectory());
-            return fileHolderModel;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        } finally {
+            if (document != null) {
+                try {
+                    document.close();
+                } catch (IOException ignored) {}
+            }
         }
+
+        final File file = new File(filePathNeW);
+        if (!file.exists() || file.length() == 0) {
+            throw new IOException("Failed to save unlocked PDF");
+        }
+
+        PDFReaderModel fileHolderModel = new PDFReaderModel();
+        fileHolderModel.setName_PDFModel(file.getName());
+        fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
+        fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
+        fileHolderModel.setProtected_PDFModel(false);
+        fileHolderModel.setLength_PDFModel(file.length());
+        fileHolderModel.setLastModified_PDFModel(file.lastModified());
+        fileHolderModel.setDirectory_PDFModel(file.isDirectory());
+        return fileHolderModel;
     }
 
     public static boolean encryptPdfFile(String srcFile, String fileNameNew, String password) {
@@ -264,129 +300,137 @@ public class Utils {
         }
     }
 
-    public static ArrayList<PDFReaderModel> getUnLockPDF(Context mContext) {
-        ArrayList<PDFReaderModel> pdfList = new ArrayList<>();
-        Uri collection;
-        final String[] projection = new String[] {
-                MediaStore.Files.FileColumns.DISPLAY_NAME,
-                MediaStore.Files.FileColumns.DATE_ADDED,
-                MediaStore.Files.FileColumns.DATA,
-                MediaStore.Files.FileColumns.MIME_TYPE,
-        };
-        final String sortOrder = MediaStore.Files.FileColumns.DATE_ADDED + " DESC";
+    public static ArrayList<PDFReaderModel> getAppPdfFiles(Context context, boolean lockedOnly) {
+        ArrayList<PDFReaderModel> result = new ArrayList<>();
+        if (context == null) return result;
 
-        // final String mimeType =
-        // MimeTypeMap.getSingleton().getMimeTypeFromExtension("doc");
+        LinkedHashMap<String, PDFReaderModel> pdfMap = new LinkedHashMap<>();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL);
-        } else {
-            collection = MediaStore.Files.getContentUri("external");
+        // 1. Tracked paths recorded in DocumentTracker (opened or processed by app)
+        try {
+            ArrayList<String> trackedPaths = DocumentTracker.getInstance(context).getAllTrackedPaths();
+            if (trackedPaths != null) {
+                for (String path : trackedPaths) {
+                    addPdfFileIfValid(context, new File(path), lockedOnly, pdfMap);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        try (Cursor cursor = mContext.getContentResolver().query(collection, projection,
-                Constants.QUERY_PDF_FILES, null, sortOrder)) {
-            assert cursor != null;
 
-            if (cursor.moveToFirst()) {
-                int columnData = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
-                int columnName = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME);
-                do {
-                    String file_path = cursor.getString(columnData);
-                    String file_name = cursor.getString(columnName);
-                    // you can get your pdf files
-                    final File file = new File(file_path);
-                    if (file_name == null) {
-                        break;
-                    }
-                    if (!Utils.checkHavePassword(mContext, Uri.fromFile(new File(file_path)))) {
-                        if (file.length() != 0) {
-                            PDFReaderModel fileHolderModel = new PDFReaderModel();
-                            fileHolderModel.setName_PDFModel(file.getName());
-                            fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
-                            fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
-                            fileHolderModel.setProtected_PDFModel(false);
-                            // fileHolderModel.setUrlThumbnail(Utils.generateThumbnailPdf(mContext, file));
-                            fileHolderModel.setLength_PDFModel(file.length());
-                            fileHolderModel.setLastModified_PDFModel(file.lastModified());
-                            fileHolderModel.setDirectory_PDFModel(file.isDirectory());
-                            pdfList.add(fileHolderModel);
-                        }
-                    }
-                } while (cursor.moveToNext());
+        // 2. History paths recorded in DatabaseHelper
+        try {
+            ArrayList<String> historyPaths = DatabaseHelper.getInstance(context).getAllHistoryPaths_DatabaseHelper();
+            if (historyPaths != null) {
+                for (String path : historyPaths) {
+                    addPdfFileIfValid(context, new File(path), lockedOnly, pdfMap);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        result.addAll(pdfMap.values());
+        result.sort((d1, d2) -> Long.compare(d2.getLastModified_PDFModel(), d1.getLastModified_PDFModel()));
+        return result;
+    }
+
+    private static void addPdfFilesFromDirectory(Context context, File dir, boolean lockedOnly, LinkedHashMap<String, PDFReaderModel> pdfMap, int depth) {
+        if (depth > 5 || dir == null || !dir.exists() || !dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    addPdfFilesFromDirectory(context, file, lockedOnly, pdfMap, depth + 1);
+                } else {
+                    addPdfFileIfValid(context, file, lockedOnly, pdfMap);
+                }
             }
         }
-        return pdfList;
+    }
+
+    private static void addPdfFileIfValid(Context context, File file, boolean lockedOnly, LinkedHashMap<String, PDFReaderModel> pdfMap) {
+        if (file == null || !file.exists() || !file.isFile() || file.length() == 0) return;
+        String name = file.getName().toLowerCase();
+        if (!name.endsWith(".pdf")) return;
+
+        String absPath = file.getAbsolutePath();
+        if (pdfMap.containsKey(absPath)) return;
+
+        boolean isProtected = checkHavePassword(context, file);
+        if (lockedOnly == isProtected) {
+            PDFReaderModel model = new PDFReaderModel();
+            model.setName_PDFModel(file.getName());
+            model.setAbsolutePath_PDFModel(absPath);
+            model.setFileUri_PDFModel(absPath);
+            model.setProtected_PDFModel(isProtected);
+            model.setLength_PDFModel(file.length());
+            model.setLastModified_PDFModel(file.lastModified());
+            model.setDirectory_PDFModel(file.isDirectory());
+            pdfMap.put(absPath, model);
+        }
+    }
+
+    public static ArrayList<PDFReaderModel> getUnLockPDF(Context mContext) {
+        return getAppPdfFiles(mContext, false);
     }
 
     public static ArrayList<PDFReaderModel> getLockPDF(Context mContext) {
-        ArrayList<PDFReaderModel> pdfList = new ArrayList<>();
-        Uri collection;
-        final String[] projection = new String[] {
-                MediaStore.Files.FileColumns.DISPLAY_NAME,
-                MediaStore.Files.FileColumns.DATE_ADDED,
-                MediaStore.Files.FileColumns.DATA,
-                MediaStore.Files.FileColumns.MIME_TYPE,
-        };
-        final String sortOrder = MediaStore.Files.FileColumns.DATE_ADDED + " DESC";
+        return getAppPdfFiles(mContext, true);
+    }
 
-        // final String mimeType =
-        // MimeTypeMap.getSingleton().getMimeTypeFromExtension("doc");
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL);
-        } else {
-            collection = MediaStore.Files.getContentUri("external");
-        }
-        try (Cursor cursor = mContext.getContentResolver().query(collection, projection,
-                Constants.QUERY_PDF_FILES, null, sortOrder)) {
-            assert cursor != null;
-
-            if (cursor.moveToFirst()) {
-                int columnData = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
-                int columnName = cursor.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME);
-                do {
-                    String file_path = cursor.getString(columnData);
-                    String file_name = cursor.getString(columnName);
-                    // you can get your pdf files
-                    final File file = new File(file_path);
-                    if (file_name == null) {
-                        break;
-                    }
-                    if (Utils.checkHavePassword(mContext, Uri.fromFile(new File(file_path)))) {
-                        if (file.length() != 0) {
-                            PDFReaderModel fileHolderModel = new PDFReaderModel();
-                            fileHolderModel.setName_PDFModel(file.getName());
-                            fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
-                            fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
-                            fileHolderModel.setProtected_PDFModel(true);
-                            // fileHolderModel.setUrlThumbnail(Utils.generateThumbnailPdf(mContext, file));
-                            fileHolderModel.setLength_PDFModel(file.length());
-                            fileHolderModel.setLastModified_PDFModel(file.lastModified());
-                            fileHolderModel.setDirectory_PDFModel(file.isDirectory());
-                            pdfList.add(fileHolderModel);
-                        }
-                    }
-                } while (cursor.moveToNext());
+    public static boolean checkHavePassword(Context context, File file) {
+        if (file == null || !file.exists()) return false;
+        ParcelFileDescriptor pfd = null;
+        try {
+            pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+            if (pfd != null) {
+                new PdfiumCore(context).newDocument(pfd);
+            }
+            return false;
+        } catch (PdfPasswordException e) {
+            return true;
+        } catch (Exception e2) {
+            e2.printStackTrace();
+            return false;
+        } finally {
+            if (pfd != null) {
+                try {
+                    pfd.close();
+                } catch (IOException ignored) {}
             }
         }
-        return pdfList;
     }
 
     public static boolean checkHavePassword(Context context, Uri uri) {
+        if (context == null || uri == null) return false;
+        if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
+            return checkHavePassword(context, new File(uri.getPath()));
+        }
+        ParcelFileDescriptor pfd = null;
         try {
-            new PdfiumCore(context).newDocument(
-                    context.getContentResolver().openFileDescriptor(uri, Constants.STYLE_ROMAN_LOWER));
+            pfd = context.getContentResolver().openFileDescriptor(uri, Constants.STYLE_ROMAN_LOWER);
+            if (pfd != null) {
+                new PdfiumCore(context).newDocument(pfd);
+            }
             return false;
         } catch (PdfPasswordException e) {
             return true;
         } catch (IOException e2) {
-            // Toast.makeText(context, R.string.toast_cannot_print_malformed_pdf,
-            // Toast.LENGTH_LONG).show();
             e2.printStackTrace();
             return true;
         } catch (UnsatisfiedLinkError error) {
             error.printStackTrace();
             return false;
+        } catch (Exception e3) {
+            e3.printStackTrace();
+            return false;
+        } finally {
+            if (pfd != null) {
+                try {
+                    pfd.close();
+                } catch (IOException ignored) {}
+            }
         }
     }
 
@@ -507,88 +551,221 @@ public class Utils {
 
     public static ArrayList<PDFReaderModel> getCreatedPdf(File directory) {
         ArrayList<PDFReaderModel> pdfList = new ArrayList<>();
-
-        File[] files = directory.listFiles();
-
-        if (files != null) {
-            for (File file : files) {
-                PDFReaderModel fileHolderModel = new PDFReaderModel();
-                fileHolderModel.setName_PDFModel(file.getName());
-                fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
-                fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
-                fileHolderModel.setLength_PDFModel(file.length());
-                fileHolderModel.setLastModified_PDFModel(file.lastModified());
-                fileHolderModel.setDirectory_PDFModel(file.isDirectory());
-                pdfList.add(fileHolderModel);
+        if (directory != null && directory.exists() && directory.isDirectory()) {
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile() && file.length() > 0 && file.getName().toLowerCase().endsWith(".pdf")) {
+                        PDFReaderModel fileHolderModel = new PDFReaderModel();
+                        fileHolderModel.setName_PDFModel(file.getName());
+                        fileHolderModel.setAbsolutePath_PDFModel(file.getAbsolutePath());
+                        fileHolderModel.setFileUri_PDFModel(file.getAbsolutePath());
+                        fileHolderModel.setLength_PDFModel(file.length());
+                        fileHolderModel.setLastModified_PDFModel(file.lastModified());
+                        fileHolderModel.setDirectory_PDFModel(file.isDirectory());
+                        pdfList.add(fileHolderModel);
+                    }
+                }
             }
         }
-
+        pdfList.sort((d1, d2) -> Long.compare(d2.getLastModified_PDFModel(), d1.getLastModified_PDFModel()));
         return pdfList;
+    }
 
+    /**
+     * Resolves a media content URI from a file path using MediaStore.
+     */
+    public static Uri getMediaUriFromPath(Context context, String path) {
+        if (context == null || path == null) return null;
+        try {
+            Uri collection;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL);
+            } else {
+                collection = MediaStore.Files.getContentUri("external");
+            }
+            String[] projection = new String[]{MediaStore.Files.FileColumns._ID};
+            String selection = MediaStore.Files.FileColumns.DATA + "=?";
+            String[] selectionArgs = new String[]{path};
+            try (Cursor cursor = context.getContentResolver().query(collection, projection, selection, selectionArgs, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idCol = cursor.getColumnIndex(MediaStore.Files.FileColumns._ID);
+                    if (idCol >= 0) {
+                        long id = cursor.getLong(idCol);
+                        return ContentUris.withAppendedId(collection, id);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     /**
      * Copies a file into the app's internal docs_cache directory so the Artifex SDK
-     * can always read it without requiring MANAGE_EXTERNAL_STORAGE at runtime.
-     * Falls back to the original file on any error.
+     * can always read it. Falls back to the original file on any error.
      */
     public static File copyToCache(Context context, File sourceFile) {
+        if (sourceFile == null || context == null) {
+            return sourceFile;
+        }
         try {
             File cacheDir = new File(context.getCacheDir(), "docs_cache");
             if (!cacheDir.exists()) cacheDir.mkdirs();
             File cachedFile = new File(cacheDir, sourceFile.getName());
-            if (cachedFile.exists()) cachedFile.delete();
-            try (java.io.FileInputStream in = new java.io.FileInputStream(sourceFile);
-                 java.io.FileOutputStream out = new java.io.FileOutputStream(cachedFile)) {
-                byte[] buf = new byte[32768];
-                int len;
-                while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+            if (sourceFile.getAbsolutePath().equals(cachedFile.getAbsolutePath())) {
+                if (sourceFile.exists() && sourceFile.length() > 0) {
+                    return sourceFile;
+                }
             }
-            return cachedFile;
+            if (cachedFile.exists()) cachedFile.delete();
+
+            java.io.InputStream in = null;
+            if (sourceFile.exists() && sourceFile.canRead()) {
+                try {
+                    in = new java.io.FileInputStream(sourceFile);
+                } catch (Exception ignored) {}
+            }
+            if (in == null) {
+                Uri mediaUri = getMediaUriFromPath(context, sourceFile.getAbsolutePath());
+                if (mediaUri != null) {
+                    try {
+                        in = context.getContentResolver().openInputStream(mediaUri);
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            if (in != null) {
+                try (java.io.InputStream is = in;
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(cachedFile)) {
+                    byte[] buf = new byte[32768];
+                    int len;
+                    while ((len = is.read(buf)) > 0) out.write(buf, 0, len);
+                    out.flush();
+                }
+                if (cachedFile.exists() && cachedFile.length() > 0) {
+                    return cachedFile;
+                }
+            }
+            return sourceFile;
         } catch (Exception e) {
             e.printStackTrace();
-            return sourceFile; // fallback — SDK may still fail, but we won't crash here
+            return sourceFile;
         }
     }
 
+    public static String getMimeType(String filePath) {
+        if (filePath == null || filePath.trim().isEmpty()) {
+            return null;
+        }
+        int dot = filePath.lastIndexOf('.');
+        if (dot >= 0 && dot < filePath.length() - 1) {
+            String ext = filePath.substring(dot + 1).toLowerCase(Locale.ROOT);
+            return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        }
+        return null;
+    }
+
     public static void openFile(Activity mContext, DocumentModel document) {
+        if (mContext == null || mContext.isFinishing()) {
+            return;
+        }
+        if (document == null || document.getFileUri_DocModel() == null || document.getFileUri_DocModel().trim().isEmpty()) {
+            Toast.makeText(mContext, "Document path is invalid.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             File file = new File(document.getFileUri_DocModel());
+            if (!file.exists()) {
+                Toast.makeText(mContext, "File does not exist.", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-            // File file = new File(fileHolderModel.getAbsolutePath());
             DatabaseHelper.getInstance(mContext).addRecentDocument_DatabaseHelper(file.getAbsolutePath());
-            // Pre-copy to internal cache so the Artifex SDK can open it without
-            // needing MANAGE_EXTERNAL_STORAGE to be granted at runtime.
+            DocumentTracker.getInstance(mContext).recordDocument(file, DocumentTracker.SOURCE_OPENED);
             File cachedFile = copyToCache(mContext, file);
+            if (cachedFile == null || !cachedFile.exists()) {
+                cachedFile = file;
+            }
+
+            Uri uri;
+            try {
+                uri = FileProvider.getUriForFile(
+                        mContext,
+                        mContext.getPackageName() + ".provider",
+                        cachedFile
+                );
+            } catch (Exception e) {
+                uri = Uri.fromFile(cachedFile);
+            }
+
             Intent intent = new Intent(mContext, ViewOfficeActivity.class);
-            intent.setAction("android.intent.action.VIEW");
-            intent.setData(Uri.fromFile(cachedFile));
+            intent.setAction(Intent.ACTION_VIEW);
+            String mimeType = getMimeType(cachedFile.getAbsolutePath());
+            if (mimeType != null && !mimeType.trim().isEmpty()) {
+                intent.setDataAndType(uri, mimeType);
+            } else {
+                intent.setData(uri);
+            }
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.putExtra(Constants.EXTRA_SELECTED_FILE_URI, file.getAbsolutePath());
             intent.putExtra(Constants.EXTRA_SELECTED_FILE_NAME, file.getName());
             intent.putExtra("STARTED_FROM_EXPLORER", true);
+            intent.putExtra("IS_TEMPLATE", false);
             intent.putExtra("START_PAGE", 0);
             mContext.startActivity(intent);
         } catch (Exception e) {
             e.printStackTrace();
+            Toast.makeText(mContext, "Failed to open document. Please try again.", Toast.LENGTH_SHORT).show();
         }
     }
 
     public static void openFile(Activity mContext, File file) {
+        if (mContext == null || mContext.isFinishing()) {
+            return;
+        }
+        if (file == null || !file.exists()) {
+            Toast.makeText(mContext, "File does not exist.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             DatabaseHelper.getInstance(mContext).addRecentDocument_DatabaseHelper(file.getAbsolutePath());
-            // Pre-copy to internal cache so the Artifex SDK can open it without
-            // needing MANAGE_EXTERNAL_STORAGE to be granted at runtime.
+            DocumentTracker.getInstance(mContext).recordDocument(file, DocumentTracker.SOURCE_OPENED);
             File cachedFile = copyToCache(mContext, file);
+            if (cachedFile == null || !cachedFile.exists()) {
+                cachedFile = file;
+            }
+
+            Uri uri;
+            try {
+                uri = FileProvider.getUriForFile(
+                        mContext,
+                        mContext.getPackageName() + ".provider",
+                        cachedFile
+                );
+            } catch (Exception e) {
+                uri = Uri.fromFile(cachedFile);
+            }
+
             Intent intent = new Intent(mContext, ViewOfficeActivity.class);
-            intent.setAction("android.intent.action.VIEW");
-            intent.setData(Uri.fromFile(cachedFile));
+            intent.setAction(Intent.ACTION_VIEW);
+            String mimeType = getMimeType(cachedFile.getAbsolutePath());
+            if (mimeType != null && !mimeType.trim().isEmpty()) {
+                intent.setDataAndType(uri, mimeType);
+            } else {
+                intent.setData(uri);
+            }
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.putExtra(Constants.EXTRA_SELECTED_FILE_URI, file.getAbsolutePath());
             intent.putExtra(Constants.EXTRA_SELECTED_FILE_NAME, file.getName());
             intent.putExtra("STARTED_FROM_EXPLORER", true);
+            intent.putExtra("IS_TEMPLATE", false);
             intent.putExtra("START_PAGE", 0);
             mContext.startActivity(intent);
         } catch (Exception e) {
             e.printStackTrace();
+            Toast.makeText(mContext, "Failed to open document. Please try again.", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -700,27 +877,65 @@ public class Utils {
     }
 
     public static void chooseFileManager(Activity activity) {
+        chooseFileManager(activity, Constants.FILE_TYPE_ALL);
+    }
+
+    public static void chooseFileManager(Activity activity, int fileType) {
+        if (activity == null) return;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        String[] mimetypes = {
-                "application/pdf", "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-powerpoint",
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "text/plain"
-        };
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, mimetypes);
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+
+        switch (fileType) {
+            case Constants.FILE_TYPE_PDF:
+                intent.setType("application/pdf");
+                break;
+            case Constants.FILE_TYPE_WORD:
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                });
+                break;
+            case Constants.FILE_TYPE_EXCEL:
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                });
+                break;
+            case Constants.FILE_TYPE_PPT:
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                        "application/vnd.ms-powerpoint",
+                        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                });
+                break;
+            case Constants.FILE_TYPE_TEXT:
+                intent.setType("text/plain");
+                break;
+            case Constants.FILE_TYPE_ALL:
+            default:
+                intent.setType("*/*");
+                String[] mimetypes = {
+                        "application/pdf", "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-powerpoint",
+                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "text/plain"
+                };
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, mimetypes);
+                break;
+        }
         intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         activity.startActivityForResult(intent, Constants.REQUEST_CODE_FILE_PICKER);
     }
 
     public static boolean checkPermission(Context mContext) {
-        if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return ContextCompat.checkSelfPermission(mContext,
-                    Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+        if (SDK_INT >= Build.VERSION_CODES.R) {
+            return Environment.isExternalStorageManager();
         } else {
             return ContextCompat.checkSelfPermission(mContext,
                     Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
@@ -728,18 +943,103 @@ public class Utils {
     }
 
     public static void askPermission(Activity mContext) {
-        if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(mContext,
-                    Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(mContext, new String[] { Manifest.permission.READ_MEDIA_IMAGES },
-                        REQUEST_CODE_STORAGE_PERMISSION);
+        if (SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                intent.setData(Uri.parse("package:" + mContext.getPackageName()));
+                mContext.startActivityForResult(intent, REQUEST_CODE_MANAGE_ALL_FILES);
+            } catch (Exception e) {
+                try {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                    mContext.startActivityForResult(intent, REQUEST_CODE_MANAGE_ALL_FILES);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
             }
         } else {
             if (ActivityCompat.checkSelfPermission(mContext,
                     Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(mContext, new String[] { Manifest.permission.READ_EXTERNAL_STORAGE },
+                ActivityCompat.requestPermissions(mContext,
+                        new String[] { Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE },
                         REQUEST_CODE_STORAGE_PERMISSION);
             }
+        }
+    }
+
+    /**
+     * Safely copies a URI (content:// or file://) into app-specific local storage with
+     * guaranteed read/write access and correct file extension.
+     */
+    public static File copyUriToLocalFile(Context context, Uri uri) {
+        if (context == null || uri == null) return null;
+        try {
+            String fileName = "imported_document";
+            if ("content".equalsIgnoreCase(uri.getScheme())) {
+                try (Cursor cursor = context.getContentResolver().query(uri, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        if (idx >= 0) {
+                            String name = cursor.getString(idx);
+                            if (name != null && !name.isEmpty()) {
+                                fileName = name;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
+
+                if (!fileName.contains(".")) {
+                    String mimeType = context.getContentResolver().getType(uri);
+                    if (mimeType != null) {
+                        String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
+                        if (ext != null && !ext.isEmpty()) {
+                            fileName = fileName + "." + ext;
+                        }
+                    }
+                }
+            } else if ("file".equalsIgnoreCase(uri.getScheme())) {
+                if (uri.getPath() != null) {
+                    fileName = new File(uri.getPath()).getName();
+                }
+            }
+
+            File docsDir = context.getExternalFilesDir("documents");
+            if (docsDir == null) {
+                docsDir = new File(context.getFilesDir(), "documents");
+            }
+            if (!docsDir.exists()) docsDir.mkdirs();
+
+            File destFile = new File(docsDir, fileName);
+            InputStream in = null;
+            if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
+                File src = new File(uri.getPath());
+                if (src.exists() && src.canRead()) {
+                    in = new java.io.FileInputStream(src);
+                }
+            }
+            if (in == null) {
+                in = context.getContentResolver().openInputStream(uri);
+            }
+            if (in == null) return null;
+
+            try (InputStream is = in;
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(destFile)) {
+                byte[] buf = new byte[32768];
+                int len;
+                while ((len = is.read(buf)) > 0) {
+                    out.write(buf, 0, len);
+                }
+                out.flush();
+            }
+
+            if (destFile.exists() && destFile.length() > 0) {
+                return destFile;
+            } else {
+                destFile.delete();
+                return null;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
         }
     }
 
@@ -901,7 +1201,8 @@ public class Utils {
                 fileName.endsWith(".xlsx") ||
                 fileName.endsWith(".ppt") ||
                 fileName.endsWith(".pptx") ||
-                fileName.endsWith(".csv");
+                fileName.endsWith(".csv") ||
+                fileName.endsWith(".txt");
     }
 
     public static boolean isExcelFile(File file) {
@@ -924,6 +1225,143 @@ public class Utils {
         return fileName.endsWith(".pdf");
     }
 
+    public static boolean isTxtFile(File file) {
+        String fileName = file.getName().toLowerCase();
+        return fileName.endsWith(".txt");
+    }
+
+    public static int getFileType(File file) {
+        if (file == null) return Constants.FILE_TYPE_ALL;
+        if (isPdfFile(file)) return Constants.FILE_TYPE_PDF;
+        if (isWordFile(file)) return Constants.FILE_TYPE_WORD;
+        if (isExcelFile(file)) return Constants.FILE_TYPE_EXCEL;
+        if (isPPTFile(file)) return Constants.FILE_TYPE_PPT;
+        if (isTxtFile(file)) return Constants.FILE_TYPE_TEXT;
+        return Constants.FILE_TYPE_ALL;
+    }
+
+    public static boolean matchesFileType(File file, int fileType) {
+        if (file == null || !file.exists() || file.length() == 0) return false;
+        switch (fileType) {
+            case Constants.FILE_TYPE_PDF:
+                return isPdfFile(file);
+            case Constants.FILE_TYPE_WORD:
+                return isWordFile(file);
+            case Constants.FILE_TYPE_EXCEL:
+                return isExcelFile(file);
+            case Constants.FILE_TYPE_PPT:
+                return isPPTFile(file);
+            case Constants.FILE_TYPE_TEXT:
+                return isTxtFile(file);
+            case Constants.FILE_TYPE_ALL:
+            default:
+                return isDocumentFile(file);
+        }
+    }
+
+    public static int convertQueryTypeToFileType(String queryType) {
+        if (queryType == null) return Constants.FILE_TYPE_ALL;
+        if (queryType.equals(Constants.QUERY_PDF_FILES)) return Constants.FILE_TYPE_PDF;
+        if (queryType.equals(Constants.QUERY_WORD_FILES)) return Constants.FILE_TYPE_WORD;
+        if (queryType.equals(Constants.QUERY_EXCEL_FILES)) return Constants.FILE_TYPE_EXCEL;
+        if (queryType.equals(Constants.QUERY_PPT_FILES)) return Constants.FILE_TYPE_PPT;
+        if (queryType.equals(Constants.QUERY_TEXT_FILES)) return Constants.FILE_TYPE_TEXT;
+        return Constants.FILE_TYPE_ALL;
+    }
+
+    public static ArrayList<DocumentModel> getUserDocuments(Context context, String queryType) {
+        return getUserDocuments(context, convertQueryTypeToFileType(queryType));
+    }
+
+    public static ArrayList<DocumentModel> getUserDocuments(Context context, int fileType) {
+        ArrayList<DocumentModel> result = new ArrayList<>();
+        if (context == null) return result;
+
+        LinkedHashMap<String, DocumentModel> docMap = new LinkedHashMap<>();
+
+        // 1. Tracked documents recorded in DocumentTracker (opened or processed by app)
+        try {
+            ArrayList<DocumentModel> trackedDocs = DocumentTracker.getInstance(context).getTrackedDocuments(fileType);
+            if (trackedDocs != null) {
+                for (DocumentModel doc : trackedDocs) {
+                    if (doc != null && doc.getFileUri_DocModel() != null) {
+                        docMap.put(doc.getFileUri_DocModel(), doc);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // 2. Documents recorded in DatabaseHelper (recent / opened documents)
+        try {
+            ArrayList<DocumentModel> recentDocs = DatabaseHelper.getInstance(context).getRecentDocuments_DatabaseHelper();
+            if (recentDocs != null) {
+                for (DocumentModel doc : recentDocs) {
+                    if (doc != null && doc.getFileUri_DocModel() != null) {
+                        File file = new File(doc.getFileUri_DocModel());
+                        if (file.exists() && file.length() > 0 && matchesFileType(file, fileType)) {
+                            if (!docMap.containsKey(file.getAbsolutePath())) {
+                                docMap.put(file.getAbsolutePath(), doc);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        result.addAll(docMap.values());
+        result.sort((d1, d2) -> Long.compare(d2.getLastModified_DocModel(), d1.getLastModified_DocModel()));
+        return result;
+    }
+
+    public static String getWhereClauseForFileType(int fileType) {
+        switch (fileType) {
+            case Constants.FILE_TYPE_PDF:
+                return Constants.QUERY_PDF_FILES;
+            case Constants.FILE_TYPE_WORD:
+                return Constants.QUERY_WORD_FILES;
+            case Constants.FILE_TYPE_EXCEL:
+                return Constants.QUERY_EXCEL_FILES;
+            case Constants.FILE_TYPE_PPT:
+                return Constants.QUERY_PPT_FILES;
+            case Constants.FILE_TYPE_TEXT:
+                return Constants.QUERY_TEXT_FILES;
+            case Constants.FILE_TYPE_ALL:
+            default:
+                return Constants.QUERY_ALL_DOCUMENT_FILES;
+        }
+    }
+
+    private static void addDocumentsFromDirectory(Context context, File dir, int fileType, LinkedHashMap<String, DocumentModel> docMap, int depth) {
+        if (depth > 5 || dir == null || !dir.exists() || !dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            DatabaseHelper dbHelper = DatabaseHelper.getInstance(context);
+            for (File file : files) {
+                if (file.isDirectory()) {
+                    addDocumentsFromDirectory(context, file, fileType, docMap, depth + 1);
+                } else if (file.isFile() && file.length() > 0 && matchesFileType(file, fileType)) {
+                    String absPath = file.getAbsolutePath();
+                    if (!docMap.containsKey(absPath)) {
+                        DocumentModel model = new DocumentModel();
+                        model.setFileName_DocModel(file.getName());
+                        model.setFileUri_DocModel(absPath);
+                        model.setLength_DocModel(file.length());
+                        model.setSrcImage_DocModel(getDocumentSrc(file));
+                        model.setLastModified_DocModel(file.lastModified());
+                        try {
+                            model.setStarred_DocModel(dbHelper.isStared_DatabaseHelper(absPath));
+                        } catch (Exception ignored) {}
+                        docMap.put(absPath, model);
+                    }
+                }
+            }
+        }
+    }
+
     public static int getDocumentSrc(File file) {
         String fileName = file.getName().toLowerCase();
 
@@ -935,6 +1373,8 @@ public class Utils {
             return R.drawable.ic_type_excel;
         } else if (fileName.endsWith(".ppt") || fileName.endsWith(".pptx")) {
             return R.drawable.ic_ppt_document;
+        } else if (fileName.endsWith(".txt")) {
+            return R.drawable.ic_document_txt;
         }
         return R.drawable.ic_type_word;
     }

@@ -1,40 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/item_language_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="10dp"
-    android:layout_marginTop="6dp"
-    android:layout_marginEnd="10dp"
-    android:background="@drawable/bg_dialog_rounded"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="5dp"
+    android:background="@drawable/bg_item_language_normal"
     android:gravity="center_vertical"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:orientation="horizontal"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="14dp">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/img_flag"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="12dp"
-        android:src="@drawable/flag_saudi_arabia"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:src="@drawable/flag_united_kingdom" />
 
     <TextView
         android:id="@+id/tv_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:clickable="false"
         android:ellipsize="end"
         android:focusable="false"
-        android:fontFamily="@font/inter_medium"
+        android:fontFamily="@font/inter_semibold"
         android:gravity="start"
         android:includeFontPadding="false"
         android:lines="1"
-        android:text="viet nam"
+        android:text="English"
         android:textAlignment="viewStart"
         android:textColor="@color/colorTextPrimary"
         android:textSize="16sp" />
@@ -43,7 +40,7 @@
         android:id="@+id/iv_selected_state"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginEnd="20dp"
+        android:layout_marginStart="8dp"
         android:clickable="false"
         android:focusable="false"
         app:srcCompat="@drawable/ic_no_choice" />

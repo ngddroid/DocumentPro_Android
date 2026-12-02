@@ -99,6 +99,12 @@ public class FragmentImageToPdf extends Fragment implements OnPdfTapListener {
         }
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        new LoadFile(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
     private static class LoadFile extends AsyncTask<Void, Void, Void> {
         WeakReference<FragmentImageToPdf> weakReference;
 

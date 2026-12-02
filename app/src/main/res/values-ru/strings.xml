@@ -260,6 +260,8 @@
     <string name="dialog_sort_size_small_to_large">От малого к большому</string>
     <string name="dialog_exporting_images_title">Экспорт изображений…</string>
     <string name="label_general">Общий</string>
+    <string name="label_display">Отображение</string>
+    <string name="label_support">Поддержка</string>
     <string name="toolbar_title_select_file">Выберите файл</string>
     <string name="toolbar_title_choose_language">Выберите язык</string>
     <string name="message_recent_files_empty">Здесь появятся недавно просмотренные вами файлы.</string>
@@ -380,5 +382,38 @@
     <string name="onboarding_description_modify_text">Просматривайте, управляйте и систематизируйте все свои документы в одном месте. PDF, Word, Excel, PPT и другие.</string>
     <string name="onboarding_description_streamline">Конвертируйте изображения в высококачественный PDF-файл одним касанием. Быстро, просто и безопасно.</string>
     <string name="onboarding_description_convert_picture">Конвертируйте любое изображение в PDF одним касанием</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Легко читайте все свои документы</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Папки</string>
+    <string name="bottom_nav_files">Файлы</string>
+    <string name="bottom_nav_tools">Инструменты</string>
+    <string name="bottom_nav_settings">Настройки</string>
+    <string name="label_pdf_tools">Инструменты PDF</string>
+    <string name="desc_view_pdf">Легко открывайте и читайте файлы PDF</string>
+    <string name="tool_tittle_merge">Объединить PDF</string>
+    <string name="desc_merge_pdf">Объединение нескольких файлов PDF</string>
+    <string name="desc_compress_pdf">Уменьшить размер файла PDF</string>
+    <string name="desc_print_pdf">Печать документов PDF</string>
+    <string name="desc_split_pdf">Извлечь страницы из PDF</string>
+    <string name="label_security">Безопасность</string>
+    <string name="desc_lock_pdf">Защитите PDF паролем</string>
+    <string name="desc_unlock_pdf">Снять защиту паролем</string>
+    <string name="label_convert_editor">Конвертер и редактор</string>
+    <string name="desc_image_to_pdf">Конвертировать изображения в PDF</string>
+    <string name="desc_save_as_image">Сохранить страницы PDF как изображения</string>
+    <string name="desc_file_manager">Управляйте и систематизируйте файлы</string>
+    <string name="desc_share_with_friends">Поделиться с друзьями</string>
+    <string name="desc_rate_us_on_store">Оценить приложение в магазине</string>
+    <string name="desc_feedback_suggestions">Отправить отзыв</string>
+    <string name="desc_privacy_policy">Прочитать политику конфиденциальности</string>
+    <string name="desc_choose_preferred_language">Выберите предпочитаемый язык</string>
 
 </resources>

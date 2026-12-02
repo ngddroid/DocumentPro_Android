@@ -72,7 +72,7 @@
         android:paddingTop="8dp"
         android:clipToPadding="false"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/banner_ad_container"
+        app:layout_constraintBottom_toTopOf="@id/btn_add_files"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbar_list_file"
@@ -84,13 +84,13 @@
         android:layout_height="0dp"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="24dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="16dp"
         android:visibility="gone"
         app:cardBackgroundColor="@color/settings_card_bg"
         app:cardCornerRadius="24dp"
         app:cardElevation="2dp"
         app:layout_constraintTop_toBottomOf="@id/toolbar_list_file"
-        app:layout_constraintBottom_toTopOf="@id/banner_ad_container"
+        app:layout_constraintBottom_toTopOf="@id/btn_add_files"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
@@ -142,6 +142,23 @@
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.cardview.widget.CardView>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btn_add_files"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_btn_add_files"
+        android:fontFamily="@font/inter_bold"
+        android:text="Add Files"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:elevation="4dp"
+        app:layout_constraintBottom_toTopOf="@id/banner_ad_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <com.airbnb.lottie.LottieAnimationView
         android:id="@+id/loadingView"

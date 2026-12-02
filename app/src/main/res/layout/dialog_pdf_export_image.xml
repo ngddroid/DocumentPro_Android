@@ -107,8 +107,14 @@
             android:fontFamily="@font/inter_semibold"
             android:padding="10dp"
             android:text="@string/view_image"
-            android:textColor="@color/colorAccent"
+            android:textColor="@color/colorTextPrimary"
             android:textStyle="bold"
             android:visibility="gone" />
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.constraintlayout.widget.ConstraintLayout>
+<!--
+  app:hpb_colorProgressStart="@color/export_process_start"
+        app:hpb_colorProcessMedium="@color/export_process_medium"
+        app:hpb_colorProgressEnd="@color/export_process_end"
+         android:textColor="@color/colorAccent"
+-->

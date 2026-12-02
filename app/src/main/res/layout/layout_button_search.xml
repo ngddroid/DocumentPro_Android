@@ -4,37 +4,80 @@
     android:id="@+id/ll_search_back_forward"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:orientation="vertical">
 
+    <!-- Search Previous (Up) -->
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/btn_search_back"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="@drawable/shape_search_left_bg"
-        android:paddingLeft="10dp"
-        android:paddingTop="6dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="6dp"
+        android:layout_width="45dp"
+        android:layout_height="45dp"
+        android:background="@drawable/bg_tools_circle"
+        android:padding="6dp"
         android:scaleType="fitCenter"
         android:tint="@color/white"
-        app:srcCompat="@drawable/ic_return" />
-
+        app:tint="@color/white"
+        app:srcCompat="@drawable/ic_arrow_up" />
     <View
-        android:layout_width="3dp"
-        android:layout_height="match_parent"
-        android:background="#cc151722" />
+        android:layout_width="match_parent"
+        android:layout_height="10dp" />
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/btn_search_forward"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="@drawable/shape_search_right_bg"
-        android:paddingLeft="10dp"
-        android:paddingTop="6dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="6dp"
+        android:layout_width="45dp"
+        android:layout_height="45dp"
+        android:background="@drawable/bg_tools_circle"
+        android:padding="6dp"
         android:scaleType="fitCenter"
         android:tint="@color/white"
-        app:srcCompat="@drawable/ic_return_rtl" />
+        app:tint="@color/white"
+        app:srcCompat="@drawable/ic_arrow_down" />
+
 </LinearLayout>
 
+<!--
+    ===================================================================
+    OLD CODE (Horizontal: Left - Right format):
+    ===================================================================
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/ll_search_back_forward"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/btn_search_back"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_tools_circle"
+            android:paddingLeft="10dp"
+            android:paddingTop="6dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="6dp"
+            android:scaleType="fitCenter"
+            android:tint="@color/white"
+            app:srcCompat="@drawable/ic_return" />
+
+        <View
+            android:layout_width="5dp"
+            android:layout_height="match_parent" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/btn_search_forward"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_tools_circle"
+            android:paddingLeft="10dp"
+            android:paddingTop="6dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="6dp"
+            android:layout_gravity="end"
+            android:scaleType="fitCenter"
+            android:tint="@color/white"
+            app:srcCompat="@drawable/ic_return_rtl" />
+    </LinearLayout>
+
+    Old Background given to next previous button is
+    android:background="@drawable/shape_search_right_bg"
+    space between 2 colors => android:background="#cc151722"
+-->

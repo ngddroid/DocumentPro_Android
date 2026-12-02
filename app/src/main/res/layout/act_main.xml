@@ -12,6 +12,10 @@
         android:id="@+id/main"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         tools:context=".ui.activities.MainActivity">
 
         <androidx.appcompat.widget.Toolbar
@@ -60,43 +64,222 @@
             android:id="@+id/viewpager_main"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            app:layout_constraintBottom_toTopOf="@id/divider"
+            android:layout_marginBottom="@dimen/_10sdp"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@id/toolbar_main" />
 
-        <!-- Custom bottom bar with floating centre Tools button -->
+        <!-- Custom bottom bar with modern Home, Recent, Settings navigation -->
         <RelativeLayout
             android:id="@+id/rltBottomBar"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
+            android:layout_height="76dp"
+            android:background="@android:color/transparent"
             android:clipChildren="false"
             android:clipToPadding="false"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- White card bar (Files + spacer + Settings) -->
+            <!-- ================= MODERN BOTTOM NAVIGATION ================= -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/modern_bottom_nav_card"
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:layout_alignParentBottom="true"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginBottom="8dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="8dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#EAEFF8">
+
+                <LinearLayout
+                    android:id="@+id/modern_bottom_nav_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:weightSum="4">
+
+                    <!-- Home Tab -->
+                    <LinearLayout
+                        android:id="@+id/btnHomeTab"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/vIndicator_home"
+                            android:layout_width="48dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_nav_pill_indicator">
+
+                            <ImageView
+                                android:id="@+id/imgButton_home"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_nav_home"
+                                app:tint="@color/color_side_tab_icon" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvButton_home"
+                            style="@style/FontMedium"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/bottom_nav_home"
+                            android:textColor="@color/color_bottom_tab_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- Recent Tab -->
+                    <LinearLayout
+                        android:id="@+id/btnRecentTab"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/vIndicator_recent"
+                            android:layout_width="48dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_nav_pill_indicator">
+
+                            <ImageView
+                                android:id="@+id/imgButton_recent"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_nav_recent"
+                                app:tint="@color/color_side_tab_icon" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvButton_recent"
+                            style="@style/FontMedium"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/bottom_nav_recent"
+                            android:textColor="@color/color_bottom_tab_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- Favorite Tab -->
+                    <LinearLayout
+                        android:id="@+id/btnFavoriteTab"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/vIndicator_favorite"
+                            android:layout_width="48dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_nav_pill_indicator">
+
+                            <ImageView
+                                android:id="@+id/imgButton_favorite"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_nav_favorite"
+                                app:tint="@color/color_side_tab_icon" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvButton_favorite"
+                            style="@style/FontMedium"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/app_favorite"
+                            android:textColor="@color/color_bottom_tab_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- Settings Tab -->
+                    <LinearLayout
+                        android:id="@+id/btnSettingsTab"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/vIndicator_settings"
+                            android:layout_width="48dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_nav_pill_indicator">
+
+                            <ImageView
+                                android:id="@+id/imgButton_settings"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_nav_settings"
+                                app:tint="@color/color_side_tab_icon" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvButton_settings"
+                            style="@style/FontMedium"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/bottom_nav_settings"
+                            android:textColor="@color/color_bottom_tab_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ================= LEGACY BOTTOM BAR (PRESERVED IN COMMENTS) ================= -->
+            <!--
             <LinearLayout
                 android:id="@+id/bottom_nav_layout"
                 android:layout_width="match_parent"
                 android:layout_height="68dp"
                 android:layout_alignParentBottom="true"
-                android:background="@drawable/shape_main_tab_bg"
+                android:background="@drawable/bg_half_card"
                 android:elevation="8dp"
                 android:orientation="horizontal">
 
-                <!-- Files Tab -->
                 <LinearLayout
                     android:id="@+id/btnFilesTab"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:layout_marginStart="@dimen/_45sdp"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
+                    android:gravity="center_horizontal|bottom"
                     android:orientation="vertical"
-                    android:paddingTop="4dp">
+                    android:paddingTop="6dp"
+                    android:paddingBottom="10dp">
 
                     <ImageView
                         android:id="@+id/imgButton_files"
@@ -110,31 +293,29 @@
                         style="@style/FontMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Files"
-                        android:textColor="@color/color_side_tab_icon"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/bottom_nav_files"
+                        android:textColor="@color/color_bottom_tab_text"
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Centre spacer reserved for the floating Tools button -->
                 <View
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1" />
 
-                <!-- Settings Tab -->
                 <LinearLayout
                     android:id="@+id/btnSettingsTab"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackground"
-                    android:layout_marginEnd="@dimen/_45sdp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:gravity="center"
+                    android:gravity="center_horizontal|bottom"
                     android:orientation="vertical"
-                    android:paddingTop="4dp">
+                    android:paddingTop="6dp"
+                    android:paddingBottom="10dp">
 
                     <ImageView
                         android:id="@+id/imgButton_settings"
@@ -148,29 +329,27 @@
                         style="@style/FontMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Settings"
-                        android:textColor="@color/color_side_tab_icon"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/bottom_nav_settings"
+                        android:textColor="@color/color_bottom_tab_text"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Tools Tab: floating blue circle centred above the bar -->
             <LinearLayout
                 android:id="@+id/btnToolsTab"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerHorizontal="true"
                 android:layout_alignParentBottom="true"
-                android:layout_marginBottom="16dp"
-                android:background="@android:color/transparent"
+                android:layout_marginBottom="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:elevation="12dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <!-- Always-blue circle with white wrench icon -->
                 <FrameLayout
                     android:id="@+id/fl_circle_bg_tools"
                     android:layout_width="60dp"
@@ -181,25 +360,25 @@
 
                     <ImageView
                         android:id="@+id/imgButton_tools"
-                        android:layout_width="35dp"
-                        android:layout_height="35dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:layout_gravity="center"
-                        android:padding="@dimen/_3sdp"
+                        android:padding="@dimen/_2sdp"
                         android:src="@drawable/ic_pdf_tools"
                         app:tint="@color/white" />
                 </FrameLayout>
 
-                <!-- "Tools" label — blue when this tab is active -->
                 <TextView
                     android:id="@+id/tvButton_tools"
                     style="@style/FontMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:text="Tools"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/bottom_nav_tools"
                     android:textColor="@color/color_bottom_tab_text"
                     android:textSize="12sp" />
             </LinearLayout>
+            -->
         </RelativeLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

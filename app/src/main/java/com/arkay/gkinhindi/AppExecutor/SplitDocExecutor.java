@@ -86,8 +86,7 @@ public class SplitDocExecutor {
 
                 doc_SplitDoc.close();
 
-                MediaScannerConnection.scanFile(MyApplication.getInstance(),
-                        new String[] { generatedPDFPath_SplitDoc }, new String[] { "application/pdf" }, null);
+                Utils.registerCreatedPdf(weakReference_SplitDoc.get(), new File(generatedPDFPath_SplitDoc));
 
                 weakReference_SplitDoc.get().runOnUiThread(() -> {
 

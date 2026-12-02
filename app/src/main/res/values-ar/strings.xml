@@ -273,6 +273,8 @@
     <string name="dialog_sort_size_small_to_large">من الصغيرة إلى الكبيرة</string>
     <string name="dialog_exporting_images_title">جارٍ تصدير الصور…</string>
     <string name="label_general">عام</string>
+    <string name="label_display">العرض</string>
+    <string name="label_support">الدعم</string>
     <string name="toolbar_title_select_file">حدد ملف</string>
     <string name="toolbar_title_choose_language">اختر اللغة</string>
     <string name="message_recent_files_empty">ستظهر هنا ملفاتك التي شاهدتها مؤخرًا</string>
@@ -395,5 +397,38 @@
     <string name="onboarding_description_modify_text">عرض وإدارة وتنظيم جميع مستنداتك في مكان واحد. PDF وWord وExcel وPPT والمزيد.</string>
     <string name="onboarding_description_streamline">قم بتحويل صورك إلى ملف PDF عالي الجودة بنقرة واحدة فقط. سريع وسهل وآمن.</string>
     <string name="onboarding_description_convert_picture">قم بتحويل أي صورة إلى ملف PDF بنقرة واحدة</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">قارئ</font> جميع المستندات</string>
+    <string name="home_header_subtitle">اقرأ جميع مستنداتك بسهولة</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">المجلدات</string>
+    <string name="bottom_nav_files">الملفات</string>
+    <string name="bottom_nav_tools">الأدوات</string>
+    <string name="bottom_nav_settings">الإعدادات</string>
+    <string name="label_pdf_tools">أدوات PDF</string>
+    <string name="desc_view_pdf">فتح وقراءة ملفات PDF بسهولة</string>
+    <string name="tool_tittle_merge">دمج PDF</string>
+    <string name="desc_merge_pdf">دمج عدة ملفات PDF</string>
+    <string name="desc_compress_pdf">تقليل حجم ملف PDF</string>
+    <string name="desc_print_pdf">طباعة مستندات PDF</string>
+    <string name="desc_split_pdf">استخراج صفحات من PDF</string>
+    <string name="label_security">الأمان</string>
+    <string name="desc_lock_pdf">حماية ملف PDF بكلمة مرور</string>
+    <string name="desc_unlock_pdf">إزالة الحماية بكلمة مرور</string>
+    <string name="label_convert_editor">تحويل ومحرر</string>
+    <string name="desc_image_to_pdf">تحويل الصور إلى PDF</string>
+    <string name="desc_save_as_image">حفظ صفحات PDF كصور</string>
+    <string name="desc_file_manager">إدارة وتنظيم ملفاتك</string>
+    <string name="desc_share_with_friends">شارك مع الأصدقاء</string>
+    <string name="desc_rate_us_on_store">قيّمنا على المتجر</string>
+    <string name="desc_feedback_suggestions">أرسل لنا ملاحظاتك</string>
+    <string name="desc_privacy_policy">اقرأ سياسة الخصوصية</string>
+    <string name="desc_choose_preferred_language">اختر لغتك المفضلة</string>
 
 </resources>

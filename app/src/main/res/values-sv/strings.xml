@@ -260,6 +260,8 @@
     <string name="dialog_sort_size_small_to_large">Från liten till stor</string>
     <string name="dialog_exporting_images_title">Exporterar bilder…</string>
     <string name="label_general">Allmän</string>
+    <string name="label_display">Visning</string>
+    <string name="label_support">Support</string>
     <string name="toolbar_title_select_file">Välj en fil</string>
     <string name="toolbar_title_choose_language">Välj språk</string>
     <string name="message_recent_files_empty">Dina nyligen visade filer visas här</string>
@@ -381,5 +383,38 @@
     <string name="onboarding_description_modify_text">Visa, hantera och organisera alla dina dokument på ett ställe. PDF, Word, Excel, PPT och mer.</string>
     <string name="onboarding_description_streamline">Konvertera dina bilder till högkvalitativ PDF med bara ett tryck. Snabbt, enkelt och säkert.</string>
     <string name="onboarding_description_convert_picture">Konvertera valfri bild till PDF med ett tryck</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Läs alla dina dokument enkelt</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Kataloger</string>
+    <string name="bottom_nav_files">Filer</string>
+    <string name="bottom_nav_tools">Verktyg</string>
+    <string name="bottom_nav_settings">Inställningar</string>
+    <string name="label_pdf_tools">PDF-verktyg</string>
+    <string name="desc_view_pdf">Öppna och läs PDF-filer enkelt</string>
+    <string name="tool_tittle_merge">Slå samman PDF</string>
+    <string name="desc_merge_pdf">Kombinera flera PDF-filer</string>
+    <string name="desc_compress_pdf">Minska PDF-filstorleken</string>
+    <string name="desc_print_pdf">Skriv ut PDF-dokument</string>
+    <string name="desc_split_pdf">Extrahera sidor från PDF</string>
+    <string name="label_security">Säkerhet</string>
+    <string name="desc_lock_pdf">Lösenordsskydda din PDF</string>
+    <string name="desc_unlock_pdf">Ta bort lösenordsskydd</string>
+    <string name="label_convert_editor">Konvertera och redigerare</string>
+    <string name="desc_image_to_pdf">Konvertera bilder till PDF</string>
+    <string name="desc_save_as_image">Spara PDF-sidor som bilder</string>
+    <string name="desc_file_manager">Hantera och organisera dina filer</string>
+    <string name="desc_share_with_friends">Dela med vänner</string>
+    <string name="desc_rate_us_on_store">Betygsätt oss i appbutiken</string>
+    <string name="desc_feedback_suggestions">Skicka din feedback till oss</string>
+    <string name="desc_privacy_policy">Läs vår integritetspolicy</string>
+    <string name="desc_choose_preferred_language">Välj önskat språk</string>
 
 </resources>

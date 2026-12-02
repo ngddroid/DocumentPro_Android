@@ -62,18 +62,19 @@ public class FragmentWord extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_WORD);
 
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_WORD_FILES);
-
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        wordAdapter = new FileListAdapter(activityContext, arrayList, FragmentWord.this);
-                        wordRecyclerView.setAdapter(wordAdapter);
-                        wordRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            wordAdapter = new FileListAdapter(activityContext, arrayList, FragmentWord.this);
+                            wordRecyclerView.setAdapter(wordAdapter);
+                            wordRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }

@@ -50,9 +50,7 @@ public class RemovePasswordExecutor {
 
                 PDFReaderModel pdfModelNew = Utils.unlockPdfFile(mPdfModel_removePW, mPassword_removePW);
 
-                File file = new File(mPdfModel_removePW.getFileUri_PDFModel());
-                Log.i("THANGPDFLOG", mPdfModel_removePW.getFileUri_PDFModel());
-                file.delete();
+                Utils.registerCreatedPdf(weakReference_removePW.get(), new File(pdfModelNew.getAbsolutePath_PDFModel()));
 
                 weakReference_removePW.get().runOnUiThread(() -> {
                     weakReference_removePW.get().tvPercent.setText("100");
@@ -77,6 +75,13 @@ public class RemovePasswordExecutor {
                 });
             } catch (Exception e) {
                 com.arkay.gkinhindi.utils.AnalyticsHelper.logTaskFailure("UNLOCK_PDF", e.getMessage(), e);
+                ProcessingTaskActivity activity = weakReference_removePW.get();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        android.widget.Toast.makeText(activity, activity.getString(R.string.pwd_error), android.widget.Toast.LENGTH_LONG).show();
+                        activity.finish();
+                    });
+                }
             }
         });
     }

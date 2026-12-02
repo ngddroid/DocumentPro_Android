@@ -163,6 +163,8 @@ public class FileCompressionExecutor {
                 MediaScannerConnection.scanFile(MyApplication.getInstance(),
                         new String[] { compressedPDF_FileCompression }, new String[] { "application/pdf" }, null);
 
+                Utils.registerCreatedPdf(weakReference_FileCompression.get(), new File(compressedPDF_FileCompression));
+
                 if (!isEncrypted_FileCompression) {
 
                     if (weakReference_FileCompression.get() != null) {

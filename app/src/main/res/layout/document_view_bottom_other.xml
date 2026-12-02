@@ -10,12 +10,12 @@
 
     <com.arkay.gkinhindi.ui.customviews.BottomButtonView
         android:id="@+id/btnRotateTab"
-
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
         app:Image="@drawable/ic_flip_black"
         app:Name="@string/action_rotate" />
+
 
     <com.arkay.gkinhindi.ui.customviews.BottomButtonView
         android:id="@+id/btnSearchTab"
@@ -28,7 +28,6 @@
 
     <com.arkay.gkinhindi.ui.customviews.BottomButtonView
         android:id="@+id/btnPrintTab"
-
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"

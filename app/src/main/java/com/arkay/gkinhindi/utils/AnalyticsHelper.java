@@ -47,18 +47,26 @@ public class AnalyticsHelper {
         bundle.putString("error_msg", errorMsg);
         logEvent("task_failure", bundle);
 
-        if (throwable != null) {
-            FirebaseCrashlytics.getInstance().recordException(throwable);
-        } else {
-            FirebaseCrashlytics.getInstance().log("Task Failure: " + taskType + " - " + errorMsg);
-        }
+        try {
+            if (throwable != null) {
+                FirebaseCrashlytics.getInstance().recordException(throwable);
+            } else {
+                FirebaseCrashlytics.getInstance().log("Task Failure: " + taskType + " - " + errorMsg);
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static void recordException(Throwable throwable) {
-        FirebaseCrashlytics.getInstance().recordException(throwable);
+        try {
+            if (throwable != null) {
+                FirebaseCrashlytics.getInstance().recordException(throwable);
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static void log(String msg) {
-        FirebaseCrashlytics.getInstance().log(msg);
+        try {
+            FirebaseCrashlytics.getInstance().log(msg);
+        } catch (Throwable ignored) {}
     }
 }

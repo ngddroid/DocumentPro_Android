@@ -42,14 +42,32 @@ public class FavoriteItemsAdapter extends RecyclerView.Adapter<FavoriteItemsAdap
     private final ArrayList<DocumentModel> arrayList_FavoriteItems;
     private final Activity mContext_FavoriteItems;
 
+    private boolean isLimited = false;
+
     public FavoriteItemsAdapter(Activity mContext,
                                 DocClickListener listener) {
+        this(mContext, listener, false);
+    }
+
+    public FavoriteItemsAdapter(Activity mContext,
+                                DocClickListener listener,
+                                boolean isLimited) {
         this.mContext_FavoriteItems = mContext;
         this.listener_FavoriteItems = listener;
         this.databaseHelper_FavoriteItems =
                 DatabaseHelper.getInstance(mContext);
         this.arrayList_FavoriteItems = new ArrayList<>();
+        this.isLimited = isLimited;
         refreshData();
+    }
+
+    public void setIsLimited(boolean limited) {
+        this.isLimited = limited;
+        notifyDataSetChanged();
+    }
+
+    public boolean isLimited() {
+        return this.isLimited;
     }
 
     public void refreshData() {
@@ -58,11 +76,22 @@ public class FavoriteItemsAdapter extends RecyclerView.Adapter<FavoriteItemsAdap
         notifyDataSetChanged();
     }
 
+    public void setDocumentList(ArrayList<DocumentModel> list) {
+        this.arrayList_FavoriteItems.clear();
+        if (list != null) {
+            this.arrayList_FavoriteItems.addAll(list);
+        }
+        notifyDataSetChanged();
+    }
+
     @Override
     public int getItemCount() {
         if (arrayList_FavoriteItems == null) {
             return 0;
         } else {
+            if (isLimited) {
+                return Math.min(arrayList_FavoriteItems.size(), 6);
+            }
             return arrayList_FavoriteItems.size();
         }
     }
@@ -94,6 +123,8 @@ public class FavoriteItemsAdapter extends RecyclerView.Adapter<FavoriteItemsAdap
             bgColor = ContextCompat.getColor(mContext_FavoriteItems, R.color.excel_card_bg);
         } else if (fileName.endsWith(".ppt") || fileName.endsWith(".pptx")) {
             bgColor = ContextCompat.getColor(mContext_FavoriteItems, R.color.ppt_card_bg);
+        } else if (fileName.endsWith(".txt")) {
+            bgColor = ContextCompat.getColor(mContext_FavoriteItems, R.color.tint_txt);
         }
 
         holder.cvIcon_FavoriteItems.setCardBackgroundColor(bgColor);

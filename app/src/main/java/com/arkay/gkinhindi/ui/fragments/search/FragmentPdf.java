@@ -66,18 +66,19 @@ public class FragmentPdf extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_PDF);
 
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_PDF_FILES);
-
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        pdfAdapter = new FileListAdapter(activityContext, arrayList, FragmentPdf.this);
-                        pdfRecyclerView.setAdapter(pdfAdapter);
-                        pdfRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            pdfAdapter = new FileListAdapter(activityContext, arrayList, FragmentPdf.this);
+                            pdfRecyclerView.setAdapter(pdfAdapter);
+                            pdfRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }
@@ -90,8 +91,6 @@ public class FragmentPdf extends Fragment implements DocClickListener {
         pdfRecyclerView.setLayoutManager(layoutManager);
         pdfRecyclerView.setEmptyView(view.findViewById(R.id.empty_layout));
         arrayList = new ArrayList<>();
-
-
     }
 
     @Override

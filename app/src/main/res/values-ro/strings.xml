@@ -379,4 +379,37 @@
     <string name="onboarding_description_streamline">Convertiți imaginile în PDF de înaltă calitate cu o singură atingere. Rapid, ușor și sigur.</string>
     <string name="onboarding_description_convert_picture">Convertiți orice imagine în PDF cu o singură atingere</string>
 
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Citiți cu ușurință toate documentele</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Directoare</string>
+    <string name="bottom_nav_files">Fișiere</string>
+    <string name="bottom_nav_tools">Instrumente</string>
+    <string name="bottom_nav_settings">Setări</string>
+    <string name="label_pdf_tools">Instrumente PDF</string>
+    <string name="desc_view_pdf">Deschideți și citiți cu ușurință fișiere PDF</string>
+    <string name="tool_tittle_merge">Îmbinare PDF</string>
+    <string name="desc_merge_pdf">Combinați mai multe fișiere PDF</string>
+    <string name="desc_compress_pdf">Reduceți dimensiunea fișierului PDF</string>
+    <string name="desc_print_pdf">Imprimați documente PDF</string>
+    <string name="desc_split_pdf">Extrageți pagini din PDF</string>
+    <string name="label_security">Securitate</string>
+    <string name="desc_lock_pdf">Protejați-vă PDF-ul cu parolă</string>
+    <string name="desc_unlock_pdf">Eliminați protecția prin parolă</string>
+    <string name="label_convert_editor">Conversie și editor</string>
+    <string name="desc_image_to_pdf">Convertiți imagini în PDF</string>
+    <string name="desc_save_as_image">Salvați paginile PDF ca imagini</string>
+    <string name="desc_file_manager">Gestionați și organizați fișierele</string>
+    <string name="desc_share_with_friends">Distribuie prietenilor</string>
+    <string name="desc_rate_us_on_store">Evaluează-ne în magazin</string>
+    <string name="desc_feedback_suggestions">Trimite-ne feedback-ul tău</string>
+    <string name="desc_privacy_policy">Citește politica noastră de confidențialitate</string>
+    <string name="desc_choose_preferred_language">Alegeți limba preferată</string>
+
 </resources>

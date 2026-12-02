@@ -157,6 +157,9 @@
     <declare-styleable name="HorizontalProgressBar">
         <attr name="hpb_colorBackground" format="color" />
         <attr name="hpb_colorProgress" format="color" />
+        <attr name="hpb_colorProgressStart" format="color" />
+        <attr name="hpb_colorProcessMedium" format="color"/>
+        <attr name="hpb_colorProgressEnd" format="color" />
         <attr name="hpb_progress" format="integer" />
         <attr name="hpb_useRoundRect" format="boolean" />
     </declare-styleable>

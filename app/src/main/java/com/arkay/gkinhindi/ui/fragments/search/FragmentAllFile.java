@@ -63,16 +63,18 @@ public class FragmentAllFile extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_ALL_DOCUMENT_FILES);
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        documentAdapter = new FileListAdapter(activityContext, arrayList, FragmentAllFile.this);
-                        documentsRecyclerView.setAdapter(documentAdapter);
-                        documentsRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_ALL);
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            documentAdapter = new FileListAdapter(activityContext, arrayList, FragmentAllFile.this);
+                            documentsRecyclerView.setAdapter(documentAdapter);
+                            documentsRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }

@@ -84,7 +84,7 @@ public class SharePdfAsImageActivity extends AppCompatActivity implements OnThum
             return insets;
         });
         setupToolbar();
-        tempPdfImageDirectory = Environment.getExternalStorageDirectory() + "/Pictures/AllPdf/tmp/";
+        tempPdfImageDirectory = new File(getCacheDir(), "AllPdf/tmp/").getAbsolutePath() + "/";
         context = this;
         initializeViews();
         Intent intent = getIntent();

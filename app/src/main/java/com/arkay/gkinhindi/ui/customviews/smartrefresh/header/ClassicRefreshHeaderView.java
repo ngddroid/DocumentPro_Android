@@ -86,8 +86,13 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
         LayoutParams lpProgress = (LayoutParams) progressView.getLayoutParams();
         LinearLayout.LayoutParams lpUpdateText = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
         lpUpdateText.topMargin = ta.getDimensionPixelSize(R.styleable.ClassicsHeader_srlTextTimeMarginTop, SmartViewUtil.dpToPx(0));
-        lpProgress.rightMargin = ta.getDimensionPixelSize(R.styleable.ClassicsFooter_srlDrawableMarginRight, SmartViewUtil.dpToPx(20));
-        lpArrow.rightMargin = lpProgress.rightMargin;
+        if (titleTextView == null) {
+            lpProgress.rightMargin = 0;
+            lpArrow.rightMargin = 0;
+        } else {
+            lpProgress.rightMargin = ta.getDimensionPixelSize(R.styleable.ClassicsFooter_srlDrawableMarginRight, SmartViewUtil.dpToPx(20));
+            lpArrow.rightMargin = lpProgress.rightMargin;
+        }
 
         lpArrow.width = ta.getLayoutDimension(R.styleable.ClassicsHeader_srlDrawableArrowSize, lpArrow.width);
         lpArrow.height = ta.getLayoutDimension(R.styleable.ClassicsHeader_srlDrawableArrowSize, lpArrow.height);
@@ -119,11 +124,11 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
             this.progressView.setImageDrawable(progressDrawable);
         }
 
-        if (ta.hasValue(R.styleable.ClassicsHeader_srlTextSizeTitle)) {
+        if (titleTextView != null && ta.hasValue(R.styleable.ClassicsHeader_srlTextSizeTitle)) {
             titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, ta.getDimensionPixelSize(R.styleable.ClassicsHeader_srlTextSizeTitle, SmartViewUtil.dpToPx(16)));
         }
 
-        if (ta.hasValue(R.styleable.ClassicsHeader_srlTextSizeTime)) {
+        if (lastUpdateText != null && ta.hasValue(R.styleable.ClassicsHeader_srlTextSizeTime)) {
             lastUpdateText.setTextSize(TypedValue.COMPLEX_UNIT_PX, ta.getDimensionPixelSize(R.styleable.ClassicsHeader_srlTextSizeTime, SmartViewUtil.dpToPx(12)));
         }
 
@@ -195,8 +200,12 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
         ta.recycle();
 
         progressView.animate().setInterpolator(null);
-        updateView.setVisibility(enableLastTime ? VISIBLE : GONE);
-        titleTextView.setText(thisView.isInEditMode() ? textRefreshing : textPulling);
+        if (updateView != null) {
+            updateView.setVisibility(enableLastTime ? VISIBLE : GONE);
+        }
+        if (titleTextView != null) {
+            titleTextView.setText(thisView.isInEditMode() ? textRefreshing : textPulling);
+        }
 
         if (thisView.isInEditMode()) {
             arrowView.setVisibility(GONE);
@@ -226,14 +235,26 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
     @Override
     public int onAnimationFinish(@NonNull SmartRefreshLayout layout, boolean success) {
         if (success) {
-            titleTextView.setText(textFinish);
+            if (titleTextView != null) {
+                titleTextView.setText(textFinish);
+            }
             if (lastTime != null) {
                 updateLastRefreshTime(new Date());
             }
         } else {
-            titleTextView.setText(textFailed);
+            if (titleTextView != null) {
+                titleTextView.setText(textFailed);
+            }
         }
         return super.onAnimationFinish(layout, success);
+    }
+
+    @Override
+    public void onDragging(boolean isDragging, float percent, int offset, int height, int maxDragHeight) {
+        if (arrowView != null && arrowView.getVisibility() == VISIBLE) {
+            arrowView.setRotation(percent * 360f);
+        }
+        super.onDragging(isDragging, percent, offset, height, maxDragHeight);
     }
 
     @Override
@@ -242,36 +263,53 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
         final View updateView = lastUpdateText;
         switch (newState) {
             case IDLE:
-                updateView.setVisibility(enableLastTime ? VISIBLE : GONE);
+                if (updateView != null) {
+                    updateView.setVisibility(enableLastTime ? VISIBLE : GONE);
+                }
+                break;
             case PULL_DOWN_TO_REFRESH:
-                titleTextView.setText(textPulling);
+                if (titleTextView != null) {
+                    titleTextView.setText(textPulling);
+                }
                 arrowView.setVisibility(VISIBLE);
                 arrowView.animate().rotation(0);
                 break;
             case REFRESHING:
             case REFRESH_RELEASED:
-                titleTextView.setText(textRefreshing);
+                if (titleTextView != null) {
+                    titleTextView.setText(textRefreshing);
+                }
                 arrowView.setVisibility(GONE);
                 break;
             case RELEASE_TO_REFRESH:
-                titleTextView.setText(textRelease);
+                if (titleTextView != null) {
+                    titleTextView.setText(textRelease);
+                }
                 arrowView.animate().rotation(180);
                 break;
             case RELEASE_TO_TWO_LEVEL:
-                titleTextView.setText(textSecondary);
+                if (titleTextView != null) {
+                    titleTextView.setText(textSecondary);
+                }
                 arrowView.animate().rotation(0);
                 break;
             case Loading:
                 arrowView.setVisibility(GONE);
-                updateView.setVisibility(enableLastTime ? INVISIBLE : GONE);
-                titleTextView.setText(textLoading);
+                if (updateView != null) {
+                    updateView.setVisibility(enableLastTime ? INVISIBLE : GONE);
+                }
+                if (titleTextView != null) {
+                    titleTextView.setText(textLoading);
+                }
                 break;
         }
     }
     public ClassicRefreshHeaderView updateLastRefreshTime(Date time) {
         final View thisView = this;
         lastTime = time;
-        lastUpdateText.setText(lastUpdateFormat.format(time));
+        if (lastUpdateText != null && lastUpdateFormat != null) {
+            lastUpdateText.setText(lastUpdateFormat.format(time));
+        }
         if (shared != null && !thisView.isInEditMode()) {
             shared.edit().putLong(KEY_LAST_UPDATE_TIME, time.getTime()).apply();
         }
@@ -280,13 +318,15 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
 
     public ClassicRefreshHeaderView setLastUpdateLabel(CharSequence text) {
         lastTime = null;
-        lastUpdateText.setText(text);
+        if (lastUpdateText != null) {
+            lastUpdateText.setText(text);
+        }
         return this;
     }
 
     public ClassicRefreshHeaderView setLastUpdateFormat(DateFormat format) {
         lastUpdateFormat = format;
-        if (lastTime != null) {
+        if (lastTime != null && lastUpdateText != null) {
             lastUpdateText.setText(lastUpdateFormat.format(lastTime));
         }
         return this;
@@ -295,7 +335,9 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
     public ClassicRefreshHeaderView enableLastUpdateDisplay(boolean enable) {
         final View updateView = lastUpdateText;
         enableLastTime = enable;
-        updateView.setVisibility(enable ? VISIBLE : GONE);
+        if (updateView != null) {
+            updateView.setVisibility(enable ? VISIBLE : GONE);
+        }
         if (refreshKernel != null) {
             refreshKernel.requestRemeasureHeight(this);
         }
@@ -303,22 +345,28 @@ public class ClassicRefreshHeaderView extends RefreshClassicComponent<ClassicRef
     }
 
     public ClassicRefreshHeaderView applyAccentColor(@ColorInt int accentColor) {
-        lastUpdateText.setTextColor(accentColor & 0x00ffffff | 0xcc000000);
+        if (lastUpdateText != null) {
+            lastUpdateText.setTextColor(accentColor & 0x00ffffff | 0xcc000000);
+        }
         return super.applyAccentColor(accentColor);
     }
 
     public ClassicRefreshHeaderView setLastUpdateMarginTop(float dp) {
         final View updateView = lastUpdateText;
-        MarginLayoutParams lp = (MarginLayoutParams) updateView.getLayoutParams();
-        lp.topMargin = SmartViewUtil.dpToPx(dp);
-        updateView.setLayoutParams(lp);
+        if (updateView != null) {
+            MarginLayoutParams lp = (MarginLayoutParams) updateView.getLayoutParams();
+            lp.topMargin = SmartViewUtil.dpToPx(dp);
+            updateView.setLayoutParams(lp);
+        }
         return this;
     }
 
     public ClassicRefreshHeaderView setLastUpdateTextSize(float size) {
-        lastUpdateText.setTextSize(size);
-        if (refreshKernel != null) {
-            refreshKernel.requestRemeasureHeight(this);
+        if (lastUpdateText != null) {
+            lastUpdateText.setTextSize(size);
+            if (refreshKernel != null) {
+                refreshKernel.requestRemeasureHeight(this);
+            }
         }
         return this;
     }

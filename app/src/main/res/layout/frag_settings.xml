@@ -41,7 +41,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
+        android:paddingBottom="@dimen/_80sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cl_header">
 
@@ -221,8 +221,9 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="72dp"
+                        android:layout_marginHorizontal="@dimen/_10sdp"
                         android:background="@color/app_divider_line" />
+                    <!-- old =>android:layout_marginStart="72dp" -->
 
                     <!-- Rate Us -->
                     <androidx.constraintlayout.widget.ConstraintLayout

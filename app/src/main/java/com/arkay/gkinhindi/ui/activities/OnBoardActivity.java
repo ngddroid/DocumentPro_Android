@@ -34,12 +34,16 @@ public class OnBoardActivity extends AppCompatActivity {
     public AnimationSet titleAnimationSet;
     public AnimationSet descriptionAnimationSet;
     ViewPager2 onboardingViewPager;
+    public OnboardingScreenAdapter onboardingAdapter;
     public final ArrayList<View> listView = new ArrayList<>();
     public LinearLayout nextButtonLayout;
     public AppCompatTextView nextButtonText;
+    public LinearLayout prevButtonLayout;
     public View viewGuide1;
     public View viewGuide2;
     public View viewGuide3;
+    public View viewFullAd1;
+    public View viewFullAd2;
     public View indicator1;
     public View indicator2;
     public View indicator3;
@@ -66,6 +70,9 @@ public class OnBoardActivity extends AppCompatActivity {
         @Override
         public void onPageSelected(int position) {
             super.onPageSelected(position);
+            if (activity.onboardingViewPager == null || activity.listView.isEmpty()) return;
+
+            position = Math.max(0, Math.min(position, activity.listView.size() - 1));
             boolean isMovingForward = position >= activity.previousPagePosition;
             activity.cancelAutoScrollTimer();
             activity.updateIndicatorAnimation(position);
@@ -74,19 +81,11 @@ public class OnBoardActivity extends AppCompatActivity {
             }
             activity.previousPagePosition = position;
 
-            if (position == 1) {
-                if (activity.isFullAd1Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID)) {
-                    if (activity.onboardingViewPager != null) {
-                        int target = isMovingForward ? 2 : 0;
-                        activity.onboardingViewPager.setCurrentItem(target, false);
-                    }
-                }
-            } else if (position == 3) {
-                if (activity.isFullAd2Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID)) {
-                    if (activity.onboardingViewPager != null) {
-                        int target = isMovingForward ? 4 : 2;
-                        activity.onboardingViewPager.setCurrentItem(target, false);
-                    }
+            if (activity.isAdPageDisabledOrFailed(position)) {
+                int target = isMovingForward ? position + 1 : position - 1;
+                target = Math.max(0, Math.min(target, activity.listView.size() - 1));
+                if (target != position) {
+                    activity.onboardingViewPager.setCurrentItem(target, false);
                 }
             }
         }
@@ -97,8 +96,9 @@ public class OnBoardActivity extends AppCompatActivity {
         autoScrollRunnable = new Runnable() {
             @Override
             public void run() {
-                if (onboardingViewPager != null) {
-                    onboardingViewPager.setCurrentItem(targetItem);
+                if (onboardingViewPager != null && !listView.isEmpty()) {
+                    int clamped = Math.max(0, Math.min(targetItem, listView.size() - 1));
+                    onboardingViewPager.setCurrentItem(clamped);
                 }
             }
         };
@@ -141,10 +141,11 @@ public class OnBoardActivity extends AppCompatActivity {
 
     private void initViewPager() {
         if (onboardingViewPager != null) {
-            OnboardingScreenAdapter aVar = new OnboardingScreenAdapter();
-            aVar.list_OnboardingScreen = this.listView;
-            onboardingViewPager.setAdapter(aVar);
-            onboardingViewPager.setCurrentItem(0);
+            onboardingAdapter = new OnboardingScreenAdapter();
+            onboardingAdapter.list_OnboardingScreen = this.listView;
+            onboardingViewPager.setAdapter(onboardingAdapter);
+            onboardingViewPager.setOffscreenPageLimit(Math.max(1, this.listView.size()));
+            onboardingViewPager.setCurrentItem(0, false);
             onboardingViewPager.registerOnPageChangeCallback(new ViewPagerChange(this));
         }
     }
@@ -153,18 +154,18 @@ public class OnBoardActivity extends AppCompatActivity {
         onboardingViewPager = findViewById(R.id.guide_vp);
         this.nextButtonLayout = findViewById(R.id.next_layout);
         this.nextButtonText = findViewById(R.id.next_start_tv);
+        this.prevButtonLayout = findViewById(R.id.prev_layout);
         LayoutInflater from = LayoutInflater.from(this);
 
-        this.viewGuide1 = from.inflate(R.layout.layout_on_boarding1, null);
-        this.viewGuide2 = from.inflate(R.layout.layout_on_boarding2, null);
-        this.viewGuide3 = from.inflate(R.layout.layout_on_boarding3, null);
-
-        View viewFullAd1 = from.inflate(R.layout.layout_on_boarding_full_ad, null);
-        View viewFullAd2 = from.inflate(R.layout.layout_on_boarding_full_ad, null);
+        this.viewGuide1 = from.inflate(R.layout.layout_on_boarding1, onboardingViewPager, false);
+        this.viewGuide2 = from.inflate(R.layout.layout_on_boarding2, onboardingViewPager, false);
+        this.viewGuide3 = from.inflate(R.layout.layout_on_boarding3, onboardingViewPager, false);
 
         this.indicator1 = findViewById(R.id.v_indicator1);
         this.indicator2 = findViewById(R.id.v_indicator2);
         this.indicator3 = findViewById(R.id.v_indicator3);
+
+        boolean fullScreenAdsEnabled = Constants.enable_all_ads && (Constants.native_onboarding_full_screen || Constants.native_onboarding_full_screen_2ID);
 
         // Index 0: Page 1
         if (this.viewGuide1 != null) {
@@ -173,11 +174,12 @@ public class OnBoardActivity extends AppCompatActivity {
             this.descriptionPageOneText = this.viewGuide1.findViewById(R.id.subtitle_tv);
         }
 
-        // Index 1: Full Screen Native Ad 1 (after Page 1)
-        if (viewFullAd1 != null) {
-            this.listView.add(viewFullAd1);
-            android.widget.FrameLayout fullAdFrame1 = viewFullAd1.findViewById(R.id.full_native_ad_frame);
-            View shimmer1 = viewFullAd1.findViewById(R.id.shimmer_full_ad);
+        // Full Screen Native Ad 1 (after Page 1) - only include when enabled
+        if (fullScreenAdsEnabled) {
+            this.viewFullAd1 = from.inflate(R.layout.layout_on_boarding_full_ad, onboardingViewPager, false);
+            this.listView.add(this.viewFullAd1);
+            android.widget.FrameLayout fullAdFrame1 = this.viewFullAd1.findViewById(R.id.full_native_ad_frame);
+            View shimmer1 = this.viewFullAd1.findViewById(R.id.shimmer_full_ad);
             AdsUtils.showFullScreenNativeAd(
                     this,
                     fullAdFrame1,
@@ -186,12 +188,8 @@ public class OnBoardActivity extends AppCompatActivity {
                     BuildConfig.native_onboarding_full_screen,
                     Constants.native_onboarding_full_screen_2ID,
                     Constants.native_onboarding_full_screen,
-                    v -> {
-                        if (onboardingViewPager != null) {
-                            onboardingViewPager.setCurrentItem(2);
-                        }
-                    },
-                    new com.arkay.gkinhindi.utils.AdsUtils.OnNativeAdStateListener() {
+                    v -> navigateNext(),
+                    new AdsUtils.OnNativeAdStateListener() {
                         @Override
                         public void onAdLoaded() {
                             isFullAd1Failed = false;
@@ -200,27 +198,26 @@ public class OnBoardActivity extends AppCompatActivity {
                         @Override
                         public void onAdFailed() {
                             isFullAd1Failed = true;
-                            if (onboardingViewPager != null && onboardingViewPager.getCurrentItem() == 1) {
-                                onboardingViewPager.setCurrentItem(2, false);
-                            }
+                            runOnUiThread(() -> removeAdPage(viewFullAd1));
                         }
                     }
             );
         }
 
-        // Index 2: Page 2
+        // Page 2
         if (this.viewGuide2 != null) {
             this.listView.add(this.viewGuide2);
             this.titlePageTwoText = this.viewGuide2.findViewById(R.id.title_tv2);
             this.descriptionPageTwoText = this.viewGuide2.findViewById(R.id.subtitle_tv2);
         }
 
-        // Index 3: Full Screen Native Ad 2 (after Page 2)
-        if (viewFullAd2 != null) {
-            this.listView.add(viewFullAd2);
-            android.widget.FrameLayout fullAdFrame2 = viewFullAd2.findViewById(R.id.full_native_ad_frame);
-            View shimmer2 = viewFullAd2.findViewById(R.id.shimmer_full_ad);
-            com.arkay.gkinhindi.utils.AdsUtils.showFullScreenNativeAd(
+        // Full Screen Native Ad 2 (after Page 2) - only include when enabled
+        if (fullScreenAdsEnabled) {
+            this.viewFullAd2 = from.inflate(R.layout.layout_on_boarding_full_ad, onboardingViewPager, false);
+            this.listView.add(this.viewFullAd2);
+            android.widget.FrameLayout fullAdFrame2 = this.viewFullAd2.findViewById(R.id.full_native_ad_frame);
+            View shimmer2 = this.viewFullAd2.findViewById(R.id.shimmer_full_ad);
+            AdsUtils.showFullScreenNativeAd(
                     this,
                     fullAdFrame2,
                     shimmer2,
@@ -228,12 +225,8 @@ public class OnBoardActivity extends AppCompatActivity {
                     BuildConfig.native_onboarding_full_screen,
                     Constants.native_onboarding_full_screen_2ID,
                     Constants.native_onboarding_full_screen,
-                    v -> {
-                        if (onboardingViewPager != null) {
-                            onboardingViewPager.setCurrentItem(4);
-                        }
-                    },
-                    new com.arkay.gkinhindi.utils.AdsUtils.OnNativeAdStateListener() {
+                    v -> navigateNext(),
+                    new AdsUtils.OnNativeAdStateListener() {
                         @Override
                         public void onAdLoaded() {
                             isFullAd2Failed = false;
@@ -242,43 +235,42 @@ public class OnBoardActivity extends AppCompatActivity {
                         @Override
                         public void onAdFailed() {
                             isFullAd2Failed = true;
-                            if (onboardingViewPager != null && onboardingViewPager.getCurrentItem() == 3) {
-                                onboardingViewPager.setCurrentItem(4, false);
-                            }
+                            runOnUiThread(() -> removeAdPage(viewFullAd2));
                         }
                     }
             );
         }
 
-        // Index 4: Page 3
+        // Page 3
         if (this.viewGuide3 != null) {
             this.listView.add(this.viewGuide3);
             this.titlePageThreeText = this.viewGuide3.findViewById(R.id.title_tv3);
             this.descriptionPageThreeText = this.viewGuide3.findViewById(R.id.subtitle_tv3);
         }
 
-        nextButtonLayout.setOnClickListener(new View.OnClickListener() {
+        if (nextButtonLayout != null) {
+            nextButtonLayout.setOnClickListener(v -> navigateNext());
+        }
+
+        if (prevButtonLayout != null) {
+            prevButtonLayout.setOnClickListener(v -> navigatePrevious());
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
-            public void onClick(View v) {
-                if (previousPagePosition == 0) {
-                    boolean ad1Disabled = isFullAd1Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID);
-                    onboardingViewPager.setCurrentItem(ad1Disabled ? 2 : 1, true);
-                } else if (previousPagePosition == 1) {
-                    onboardingViewPager.setCurrentItem(2, true);
-                } else if (previousPagePosition == 2) {
-                    boolean ad2Disabled = isFullAd2Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID);
-                    onboardingViewPager.setCurrentItem(ad2Disabled ? 4 : 3, true);
-                } else if (previousPagePosition == 3) {
-                    onboardingViewPager.setCurrentItem(4, true);
+            public void handleOnBackPressed() {
+                if (onboardingViewPager != null && onboardingViewPager.getCurrentItem() > 0) {
+                    navigatePrevious();
                 } else {
-                    finishOnboarding();
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
                 }
             }
         });
 
         android.widget.FrameLayout adContainer = findViewById(R.id.native_ad_container);
         if (adContainer != null) {
-            com.arkay.gkinhindi.utils.AdsUtils.showLargeNativeAd(
+            AdsUtils.showLargeNativeAd(
                     this,
                     adContainer,
                     BuildConfig.native_onboarding_2ID,
@@ -289,6 +281,82 @@ public class OnBoardActivity extends AppCompatActivity {
         }
     }
 
+    private void removeAdPage(View adView) {
+        if (adView == null || !listView.contains(adView)) return;
+        int removeIndex = listView.indexOf(adView);
+        int currentItem = onboardingViewPager != null ? onboardingViewPager.getCurrentItem() : 0;
+
+        listView.remove(adView);
+        if (onboardingAdapter != null) {
+            onboardingAdapter.notifyDataSetChanged();
+        }
+
+        if (onboardingViewPager != null) {
+            onboardingViewPager.setOffscreenPageLimit(Math.max(1, listView.size()));
+            if (currentItem == removeIndex) {
+                int newTarget = Math.max(0, Math.min(removeIndex, listView.size() - 1));
+                onboardingViewPager.setCurrentItem(newTarget, false);
+            } else if (currentItem > removeIndex) {
+                onboardingViewPager.setCurrentItem(currentItem - 1, false);
+            }
+            updateIndicatorAnimation(onboardingViewPager.getCurrentItem());
+        }
+    }
+
+    public boolean isAdPageDisabledOrFailed(int position) {
+        if (position < 0 || position >= listView.size()) return false;
+        View v = listView.get(position);
+        if (v == viewFullAd1) {
+            return isFullAd1Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID);
+        }
+        if (v == viewFullAd2) {
+            return isFullAd2Failed || !Constants.enable_all_ads || (!Constants.native_onboarding_full_screen && !Constants.native_onboarding_full_screen_2ID);
+        }
+        return false;
+    }
+
+    public void navigateNext() {
+        if (onboardingViewPager == null || listView.isEmpty()) return;
+        int currentPos = onboardingViewPager.getCurrentItem();
+        int lastIndex = listView.size() - 1;
+
+        if (currentPos >= lastIndex) {
+            finishOnboarding();
+            return;
+        }
+
+        int nextPos = currentPos + 1;
+        while (nextPos < listView.size() && isAdPageDisabledOrFailed(nextPos)) {
+            nextPos++;
+        }
+
+        if (nextPos >= listView.size()) {
+            finishOnboarding();
+            return;
+        }
+
+        nextPos = Math.max(0, Math.min(nextPos, lastIndex));
+        onboardingViewPager.setCurrentItem(nextPos, true);
+    }
+
+    public void navigatePrevious() {
+        if (onboardingViewPager == null || listView.isEmpty()) return;
+        int currentPos = onboardingViewPager.getCurrentItem();
+        if (currentPos <= 0) return;
+
+        int prevPos = currentPos - 1;
+        while (prevPos >= 0 && isAdPageDisabledOrFailed(prevPos)) {
+            prevPos--;
+        }
+
+        if (prevPos < 0) {
+            prevPos = 0;
+        }
+
+        prevPos = Math.max(0, Math.min(prevPos, listView.size() - 1));
+        onboardingViewPager.setCurrentItem(prevPos, true);
+    }
+
     private void finishOnboarding() {
         PreferenceUtils.getInstance(OnBoardActivity.this)
                 .setBoolean(Constants.PREF_GUIDE_COMPLETED, true);
@@ -297,13 +365,15 @@ public class OnBoardActivity extends AppCompatActivity {
     }
 
     public final void animatePageText(int position) {
-        if (position == 0) {
+        if (position < 0 || position >= listView.size()) return;
+        View currentView = listView.get(position);
+        if (currentView == viewGuide1) {
             animateTitleText(this.titlePageOneText);
             animateDescriptionText(this.descriptionPageOneText);
-        } else if (position == 2) {
+        } else if (currentView == viewGuide2) {
             animateTitleText(this.titlePageTwoText);
             animateDescriptionText(this.descriptionPageTwoText);
-        } else if (position == 4) {
+        } else if (currentView == viewGuide3) {
             animateTitleText(this.titlePageThreeText);
             animateDescriptionText(this.descriptionPageThreeText);
         }
@@ -313,34 +383,42 @@ public class OnBoardActivity extends AppCompatActivity {
         View bottomContainer = findViewById(R.id.bottom_container);
         View adContainer = findViewById(R.id.native_ad_container);
 
-        if (position == 1 || position == 3) {
-            if (bottomContainer != null) bottomContainer.setVisibility(View.GONE);
+        if (position < 0 || position >= listView.size()) return;
+        View currentView = listView.get(position);
+
+        if (currentView == viewFullAd1 || currentView == viewFullAd2) {
+            if (bottomContainer != null) bottomContainer.setVisibility(View.VISIBLE);
             if (adContainer != null) adContainer.setVisibility(View.GONE);
+            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
+            if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
             return;
         }
 
         if (bottomContainer != null) bottomContainer.setVisibility(View.VISIBLE);
 
-        if (position == 2) {
+        if (currentView == viewGuide2) {
             if (adContainer != null) adContainer.setVisibility(View.GONE);
         } else if (adContainer != null && Constants.enable_all_ads && (Constants.native_onboarding || Constants.native_onboarding_2ID)) {
             adContainer.setVisibility(View.VISIBLE);
         }
 
-        if (position == 0) {
+        if (currentView == viewGuide1) {
             updateIndicator(this.indicator1, true);
             updateIndicator(this.indicator2, false);
             updateIndicator(this.indicator3, false);
+            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.GONE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
-        } else if (position == 2) {
+        } else if (currentView == viewGuide2) {
             updateIndicator(this.indicator1, false);
             updateIndicator(this.indicator2, true);
             updateIndicator(this.indicator3, false);
+            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
-        } else if (position == 4) {
+        } else if (currentView == viewGuide3) {
             updateIndicator(this.indicator1, false);
             updateIndicator(this.indicator2, false);
             updateIndicator(this.indicator3, true);
+            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_get_start);
         }
     }

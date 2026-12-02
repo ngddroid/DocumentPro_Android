@@ -19,6 +19,11 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.content.Intent;
+import android.content.ClipboardManager;
+import android.content.ClipData;
+import com.artifex.solib.SOSelectionLimits;
 
 import java.util.ArrayList;
 import java.io.File;
@@ -82,6 +87,15 @@ public class NUIDocViewPdf extends NUIDocView {
     private View mActiveAnnotationView;
     private String mLoadedPath;
     private String mSidecarBackupPath;
+
+    /*
+     * START OF NEW CODE: Circular Magnifier Overlay
+     * Why we use this:
+     * mCircularMagnifierView displays the circular loupe when a user long-presses on a PDF page,
+     * magnifying the content directly beneath their finger while maintaining the rest of the
+     * page at its normal size.
+     */
+
 
     public NUIDocViewPdf(Context var1) {
         super(var1);
@@ -890,8 +904,43 @@ public class NUIDocViewPdf extends NUIDocView {
         repositionAnnotations();
     }
 
+    @Override
+    protected void setupMagnifierOverlay() {
+        super.setupMagnifierOverlay();
+        if (mCircularMagnifierView != null) {
+            mCircularMagnifierView.setExtraDrawCallback(new CircularMagnifierView.ExtraDrawCallback() {
+                @Override
+                public void onDrawExtras(Canvas canvas, float touchScreenX, float touchScreenY, float zoomFactor, float radius) {
+                    if (mAnnotationViews == null || mAnnotationViews.isEmpty()) {
+                        return;
+                    }
+
+                    int[] annoLoc = new int[2];
+                    for (View container : mAnnotationViews) {
+                        if (container != null && container.getVisibility() == VISIBLE) {
+                            container.getLocationInWindow(annoLoc);
+                            float annoRelX = annoLoc[0] - touchScreenX;
+                            float annoRelY = annoLoc[1] - touchScreenY;
+
+                            canvas.save();
+                            canvas.translate(annoRelX, annoRelY);
+                            container.draw(canvas);
+                            canvas.restore();
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     protected void afterFirstLayoutComplete() {
         super.afterFirstLayoutComplete();
+
+        try {
+            com.artifex.solib.ConfigOptions.a().j(true);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         // Ensure we listen for scroll/zoom changes to reposition
         DocView docView = getPdfDocView();
@@ -949,11 +998,12 @@ public class NUIDocViewPdf extends NUIDocView {
             getPdfDocView().setOnTouchListener(new OnTouchListener() {
                 @Override
                 public boolean onTouch(View v, MotionEvent event) {
-                    // Always deselect on touch down if we have an active annotation
+                    // Always deselect on touch down if we have an active annotation or selection toolbar
                     if (event.getAction() == MotionEvent.ACTION_DOWN) {
                         if (mActiveAnnotationView != null) {
                             deselectAllAnnotations();
                         }
+                        hideSelectionToolbar();
                     }
 
                     if (!getIsAddTextMode()) {
@@ -1299,8 +1349,23 @@ public class NUIDocViewPdf extends NUIDocView {
         repositionAnnotations();
     }
 
+    /*
+     * OLD CODE:
+     * protected DocView createMainView(Activity var1) {
+     *     return new DocPdfView(var1);
+     * }
+     */
+
+    /*
+     * START OF NEW CODE: createMainView
+     * Why we use this:
+     * Replaces standard DocPdfView with MagnifierDocPdfView. MagnifierDocPdfView intercepts
+     * long-press gestures to display the circular loupe (magnifier_effect_for_zooming.xml)
+     * over the touched content beneath the user's finger instead of zooming the entire document.
+     */
+    @Override
     protected DocView createMainView(Activity var1) {
-        return new DocPdfView(var1);
+        return new MagnifierDocPdfView(var1);
     }
 
     public int getBorderColor() {
@@ -1320,6 +1385,14 @@ public class NUIDocViewPdf extends NUIDocView {
 
     public DocPdfView getPdfDocView() {
         return (DocPdfView) this.getDocView();
+    }
+
+    @Override
+    public boolean documentHasBeenModified() {
+        if (mAnnotationViews != null && !mAnnotationViews.isEmpty()) {
+            return true;
+        }
+        return super.documentHasBeenModified();
     }
 
     protected void goBack() {
@@ -1346,10 +1419,12 @@ public class NUIDocViewPdf extends NUIDocView {
             if (this.getPdfDocView().getDrawMode()) {
                 this.getPdfDocView().onDrawMode();
             }
-            try {
-                this.getDoc().clearSelection();
-            } catch (IndexOutOfBoundsException e) {
-                e.printStackTrace();
+            if (!this.isEditingSelection()) {
+                try {
+                    this.getDoc().clearSelection();
+                } catch (IndexOutOfBoundsException e) {
+                    e.printStackTrace();
+                }
             }
         }
 
@@ -1368,6 +1443,10 @@ public class NUIDocViewPdf extends NUIDocView {
         if (var1 == this.btnHighLight) {
             hideDrawingToolbox();
             this.onHighlightButton();
+            if (this.isEditingSelection()) {
+                this.setEditingSelection(false);
+                this.clearActiveSelection(true);
+            }
         }
 
         if (var1 == this.btnText) {

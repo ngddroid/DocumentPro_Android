@@ -10,6 +10,7 @@ import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.pdf.PdfCopy;
 import com.itextpdf.text.pdf.PdfReader;
+import com.arkay.gkinhindi.Constants;
 import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.model_reader.PDFReaderModel;
 import com.docpro.scanner.engine.ProcessingTaskActivity;
@@ -70,7 +71,7 @@ public class PdfMergeManager {
                 weakReference_PdfMergeManager.get().progressBar.setMax(totalPageNumber_PdfMergeManager);
             });
 
-            allPdfMergedDir_PdfMergeManager = Environment.getExternalStorageDirectory() + "/Documents/AllPdf/Merged/";
+            allPdfMergedDir_PdfMergeManager = Constants.DIRECTORY_MERGED_PDF;
 
             try {
 
@@ -106,6 +107,8 @@ public class PdfMergeManager {
                 }
 
                 document.close();
+
+                Utils.registerCreatedPdf(weakReference_PdfMergeManager.get(), new File(mergedFilePath_PdfMergeManager));
 
             } catch (DocumentException | IOException e) {
                 com.arkay.gkinhindi.utils.AnalyticsHelper.logTaskFailure("MERGE", e.getMessage(), e);

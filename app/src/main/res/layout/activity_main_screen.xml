@@ -83,13 +83,13 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- Bar background: white card with rounded top corners and elevation shadow -->
+            <!-- Bar background: half card with rounded top corners and elevation shadow -->
             <LinearLayout
                 android:id="@+id/bottom_nav_layout"
                 android:layout_width="match_parent"
                 android:layout_height="68dp"
                 android:layout_alignParentBottom="true"
-                android:background="@drawable/shape_main_tab_bg"
+                android:background="@drawable/bg_half_card"
                 android:elevation="8dp"
                 android:orientation="horizontal">
 

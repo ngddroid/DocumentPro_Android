@@ -34,8 +34,8 @@
     <color name="colorSelectItemBackground">#1add202a</color>
     <color name="busy_indicator">#c0202020</color>
     <color name="bg_ads">#141515</color>
-    <color name="bg_cancel_text_color">#ffffff</color>
-    <color name="color_btn_negative_bound">#3b3d43</color>
+    <color name="bg_cancel_text_color">@color/colorAccent</color>
+    <color name="color_btn_negative_bound">@color/colorAccent</color>
     <color name="colorAccentPressed">#133566</color>
     <color name="color_bg_dialog_edit_text">#1a89909c</color>
     <color name="bg_dialog">#141515</color>
@@ -135,7 +135,7 @@
     <color name="app_editor_button_text">#ff303030</color>
     <color name="app_editor_button_tint">#ff303030</color>
 
-    <color name="sodk_editor_text_highlight_color">@color/editor_palette_maya_blue</color>
+    <color name="sodk_editor_text_highlight_color">#00000000</color>
     <color name="sodk_editor_doc_background">@color/editor_palette_grey</color>
     <color name="sodk_editor_header_pdf_color">#fff02013</color>
     <color name="sodk_editor_header_color">@color/editor_palette_silver_1</color>

@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -58,18 +59,19 @@ public class FragmentTxt extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_TEXT);
 
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_TEXT_FILES);
-
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        txtAdapter = new FileListAdapter(activityContext, arrayList, FragmentTxt.this);
-                        txtRecyclerView.setAdapter(txtAdapter);
-                        txtRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            txtAdapter = new FileListAdapter(activityContext, arrayList, FragmentTxt.this);
+                            txtRecyclerView.setAdapter(txtAdapter);
+                            txtRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }
@@ -97,9 +99,23 @@ public class FragmentTxt extends Fragment implements DocClickListener {
         }
     }
 
+    private Activity getActivityContext() {
+        if (activityContext != null && !activityContext.isFinishing()) {
+            return activityContext;
+        }
+        return getActivity();
+    }
+
     @Override
     public void onDocClick(DocumentModel document) {
-        Utils.openFile(activityContext, document);
-
+        Activity activity = getActivityContext();
+        Log.d("FragmentTxt", "onDocClick: document=" + (document != null ? document.getFileName_DocModel() : "null")
+                + ", uri=" + (document != null ? document.getFileUri_DocModel() : "null")
+                + ", activity=" + activity);
+        if (activity != null && !activity.isFinishing()) {
+            Utils.openFile(activity, document);
+        } else {
+            Log.e("FragmentTxt", "onDocClick: activity is null or finishing");
+        }
     }
 }

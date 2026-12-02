@@ -25,6 +25,8 @@ public class LanguageSelectionDialog extends Dialog {
     Context context;
     int selectedLanguageIndex;
 
+    AppLoadingDialog loadingDialog;
+
     public LanguageSelectionDialog(@NonNull Context context) {
         super(context);
         setContentView(R.layout.dialog_select_language);
@@ -36,6 +38,11 @@ public class LanguageSelectionDialog extends Dialog {
         languageRecyclerView.setLayoutManager(new LinearLayoutManager(this.context, LinearLayoutManager.VERTICAL, false));
         languageRecyclerView.setAdapter(adalanguageAdapterter);
         findViewById(R.id.tv_ok).setOnClickListener(view1 -> {
+            loadingDialog = new AppLoadingDialog(this.context);
+            loadingDialog.setMessage(this.context.getString(R.string.action_loading));
+            loadingDialog.show();
+            view1.setEnabled(false);
+
             PreferenceUtils.getInstance(this.context).setBoolean(Constants.PREF_LANGUAGE_SET, true);
             PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_NAME, Constants.createArrayLanguage().get(selectedLanguageIndex).getNameLanguage_LanModel());
             PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_KEY, Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel());
@@ -44,8 +51,25 @@ public class LanguageSelectionDialog extends Dialog {
             refresh.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
             MultiLanguages.setAppLanguage(context, new Locale(Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel()));
 
-            this.context.startActivity(refresh);
-            dismiss();
+            view1.postDelayed(() -> {
+                if (loadingDialog != null && loadingDialog.isShowing()) {
+                    try {
+                        loadingDialog.dismiss();
+                    } catch (Exception ignored) {}
+                }
+                dismiss();
+                this.context.startActivity(refresh);
+            }, 500);
         });
+    }
+
+    @Override
+    public void dismiss() {
+        if (loadingDialog != null && loadingDialog.isShowing()) {
+            try {
+                loadingDialog.dismiss();
+            } catch (Exception ignored) {}
+        }
+        super.dismiss();
     }
 }

@@ -2,11 +2,15 @@ package com.artifex.sonui.editor;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.ProgressDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnShowListener;
 import android.content.Intent;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -14,15 +18,22 @@ import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 import android.supportv1.v4.content.ContextCompat;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import java.util.Locale;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -77,6 +88,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class NUIDocView extends FrameLayout implements OnClickListener, DocViewHost {
     public static int OVERSIZE_MARGIN;
@@ -139,7 +153,29 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     private LinearLayout bottomToolBar;
     private LinearLayout searchBackForwardContainer;
 
+    // Floating Selection Toolbar and Magnifier Overlay for PDF, DOC, PPT
+    protected CircularMagnifierView mCircularMagnifierView;
+    protected View mSelectionActionToolbar;
+    protected String mCurrentSelectedText = "";
+    protected boolean isEditingSelection = false;
+
     private LinearLayout undoForwardContainer;
+    private RelativeLayout fastScrollerLayout;
+    private View fastScrollerThumb;
+    private TextView fastScrollerBubble;
+    private boolean isDraggingFastScroller = false;
+    private final Handler fastScrollerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable hideFastScrollerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isDraggingFastScroller && fastScrollerThumb != null) {
+                fastScrollerThumb.animate().alpha(0.0f).setDuration(300).start();
+                if (fastScrollerBubble != null) {
+                    fastScrollerBubble.setVisibility(GONE);
+                }
+            }
+        }
+    };
     protected int mPageCount;
     protected PageAdapter mAdapter;
     protected boolean mFinished = false;
@@ -160,7 +196,129 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     private int an = 0;
     private boolean ao = false;
     private boolean ap = false;
-    private ProgressDialog progressDialog = null;
+    private Dialog progressDialog = null;
+    private androidx.appcompat.app.AlertDialog mNoMoreFoundDialog = null;
+    private Handler mSearchProgressHandler = new Handler(Looper.getMainLooper());
+    private Runnable mSearchProgressRunnable = null;
+    private int mCurrentSearchPage = -1;
+    private RectF mCurrentSearchRect = null;
+    private int mSearchDirection = 0; // 0: initial/idle, 1: next, -1: previous
+    private boolean mIsSearching = false;
+    public static final String SEARCH_COLOR_ALL = "#FFF9C4";
+    public static final String SEARCH_COLOR_CURRENT = "#FFA726";
+    public static final String SEARCH_COLOR_CURRENT_STROKE = "#E65100";
+    private final Map<Integer, List<RectF>> mAllSearchResultRects = new ConcurrentHashMap<>();
+    private String mLastSearchQuery = null;
+
+    public List<RectF> getSearchResultRectsForPage(int page) {
+        return this.mAllSearchResultRects.get(page);
+    }
+
+    public int getCurrentSearchPage() {
+        return this.mCurrentSearchPage;
+    }
+
+    public RectF getCurrentSearchRect() {
+        return this.mCurrentSearchRect;
+    }
+
+    public void addSearchResultRect(int page, RectF rect) {
+        if (rect == null) return;
+        List<RectF> list = this.mAllSearchResultRects.get(page);
+        if (list == null) {
+            list = new CopyOnWriteArrayList<>();
+            this.mAllSearchResultRects.put(page, list);
+        }
+        for (RectF existing : list) {
+            if (existing != null
+                    && Math.abs(existing.left - rect.left) < 1.0f
+                    && Math.abs(existing.top - rect.top) < 1.0f
+                    && Math.abs(existing.right - rect.right) < 1.0f
+                    && Math.abs(existing.bottom - rect.bottom) < 1.0f) {
+                return;
+            }
+        }
+        list.add(new RectF(rect));
+    }
+
+    private void scanPdfForSearchResults(final String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return;
+        }
+        final String needle = query.trim();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    SODoc doc = NUIDocView.this.getDoc();
+                    if (doc instanceof com.artifex.solib.c) {
+                        com.artifex.mupdf.fitz.Document fitzDoc = ((com.artifex.solib.c) doc).e();
+                        if (fitzDoc != null) {
+                            int pageCount = fitzDoc.countPages();
+                            for (int p = 0; p < pageCount; p++) {
+                                if (NUIDocView.this.mLastSearchQuery == null
+                                        || !needle.equalsIgnoreCase(NUIDocView.this.mLastSearchQuery)) {
+                                    break;
+                                }
+                                com.artifex.mupdf.fitz.Page fitzPage = fitzDoc.loadPage(p);
+                                if (fitzPage != null) {
+                                    com.artifex.mupdf.fitz.Quad[] quads = fitzPage.search(needle);
+                                    if (quads != null && quads.length > 0) {
+                                        List<RectF> list = NUIDocView.this.mAllSearchResultRects.get(p);
+                                        if (list == null) {
+                                            list = new CopyOnWriteArrayList<>();
+                                            NUIDocView.this.mAllSearchResultRects.put(p, list);
+                                        }
+                                        for (com.artifex.mupdf.fitz.Quad q : quads) {
+                                            if (q != null) {
+                                                com.artifex.mupdf.fitz.Rect r = q.toRect();
+                                                if (r != null) {
+                                                    RectF rectF = new RectF(r.x0, r.y0, r.x1, r.y1);
+                                                    boolean exists = false;
+                                                    for (RectF existing : list) {
+                                                        if (existing != null
+                                                                && Math.abs(existing.left - rectF.left) < 1.0f
+                                                                && Math.abs(existing.top - rectF.top) < 1.0f) {
+                                                            exists = true;
+                                                            break;
+                                                        }
+                                                    }
+                                                    if (!exists) {
+                                                        list.add(rectF);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    fitzPage.destroy();
+                                }
+                            }
+                            NUIDocView.this.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    NUIDocView.this.triggerRender();
+                                }
+                            });
+                        }
+                    }
+                } catch (Throwable t) {
+                    t.printStackTrace();
+                }
+            }
+        }).start();
+    }
+    private Handler mSearchTimeoutHandler = new Handler(Looper.getMainLooper());
+    private Runnable mSearchTimeoutRunnable = new Runnable() {
+        @Override
+        public void run() {
+            NUIDocView.this.mIsSearching = false;
+            SODoc doc = NUIDocView.this.getDoc();
+            if (doc != null && doc.p()) {
+                doc.cancelSearch();
+            }
+            NUIDocView.this.v();
+        }
+    };
     private Runnable mRunnable = null;
     private boolean au = false;
     // private Toast mToast;
@@ -184,6 +342,15 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     protected SOFileState mState = null;
     protected SODataLeakHandlers n;
     protected boolean mIsSaving = false;
+    private boolean mIsSaved = false;
+
+    public void setDocSaved(boolean saved) {
+        this.mIsSaved = saved;
+    }
+
+    public boolean isDocSaved() {
+        return this.mIsSaved;
+    }
     private boolean isFullScreen = true;
 
     protected boolean mIsAddTextMode = false;
@@ -311,6 +478,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                             public void onComplete(int var1x, String var2) {
                                 if (var1x == 0) {
                                     NUIDocView.this.mIsSaving = true;
+                                    NUIDocView.this.setDocSaved(true);
                                     NUIDocView.this.setFooterText(var2);
                                     NUIDocView.this.mSOFileState.setUserPath(var2);
                                     if (var1) {
@@ -647,67 +815,274 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         dialogHolder[0].show();
     }
 
+    private void startSearchTimeout() {
+        if (this.mSearchTimeoutHandler != null) {
+            this.mSearchTimeoutHandler.removeCallbacks(this.mSearchTimeoutRunnable);
+            this.mSearchTimeoutHandler.postDelayed(this.mSearchTimeoutRunnable, 6000L);
+        }
+    }
+
+    private void stopSearchTimeout() {
+        if (this.mSearchTimeoutHandler != null) {
+            this.mSearchTimeoutHandler.removeCallbacks(this.mSearchTimeoutRunnable);
+        }
+    }
+
+    private boolean isSameRect(RectF r1, RectF r2) {
+        if (r1 == null && r2 == null) return true;
+        if (r1 == null || r2 == null) return false;
+        return Math.abs(r1.left - r2.left) < 1.0f &&
+               Math.abs(r1.top - r2.top) < 1.0f &&
+               Math.abs(r1.right - r2.right) < 1.0f &&
+               Math.abs(r1.bottom - r2.bottom) < 1.0f;
+    }
+
+    private int comparePositions(int page1, RectF r1, int page2, RectF r2) {
+        if (page1 != page2) {
+            return Integer.compare(page1, page2);
+        }
+        if (r1 == null || r2 == null) {
+            return 0;
+        }
+        if (isSameRect(r1, r2)) {
+            return 0;
+        }
+        if (Math.abs(r1.top - r2.top) > 5.0f) {
+            return Float.compare(r1.top, r2.top);
+        }
+        return Float.compare(r1.left, r2.left);
+    }
+
+    private void navigateToMatch(final int var1, final RectF var2) {
+        if (this.mNoMoreFoundDialog != null) {
+            try {
+                this.mNoMoreFoundDialog.dismiss();
+            } catch (Exception ignored) {}
+            this.mNoMoreFoundDialog = null;
+        }
+        SODoc doc = this.getDoc();
+        if (doc != null) {
+            doc.setSelectionBackgroundColor(SEARCH_COLOR_CURRENT);
+        }
+        if (var2 != null) {
+            this.addSearchResultRect(var1, var2);
+        }
+        if (this.getDocView() != null) {
+            final DocView docView = this.getDocView();
+            docView.onSelectionChanged();
+            this.onSelectionChanged();
+
+            if (var2 != null) {
+                if (docView.getMostVisiblePage() != var1) {
+                    docView.scrollToPage(var1, false);
+                    docView.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            docView.scrollBoxIntoView(var1, var2, true);
+                            docView.onSelectionChanged();
+                            NUIDocView.this.triggerRender();
+                            NUIDocView.this.updateFastScrollerPosition();
+                            NUIDocView.this.setPageNumberText();
+
+                            docView.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    docView.onSelectionChanged();
+                                    NUIDocView.this.triggerRender();
+                                    NUIDocView.this.updateFastScrollerPosition();
+                                }
+                            }, 450L);
+                        }
+                    });
+                } else {
+                    docView.scrollBoxIntoView(var1, var2, true);
+                    docView.onSelectionChanged();
+                    this.triggerRender();
+                    this.updateFastScrollerPosition();
+                    this.setPageNumberText();
+
+                    docView.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            docView.onSelectionChanged();
+                            NUIDocView.this.triggerRender();
+                            NUIDocView.this.updateFastScrollerPosition();
+                        }
+                    }, 450L);
+                }
+            } else {
+                docView.scrollToPage(var1, true);
+                docView.onSelectionChanged();
+                this.triggerRender();
+                this.updateFastScrollerPosition();
+                this.setPageNumberText();
+            }
+        }
+    }
+
+    private void showNoMoreResultsDialog(final int nextVar1, final RectF nextVar2, final boolean isSingleResult) {
+        Activity act = this.activity();
+        if (act == null || act.isFinishing() || act.isDestroyed()) {
+            return;
+        }
+        if (this.mNoMoreFoundDialog != null && this.mNoMoreFoundDialog.isShowing()) {
+            return;
+        }
+        try {
+            androidx.appcompat.app.AlertDialog.Builder builder =
+                    new androidx.appcompat.app.AlertDialog.Builder(act);
+
+            if (this.mCurrentSearchPage == -1 && nextVar1 == -1) {
+                builder.setTitle(R.string.editor_no_more_found);
+                builder.setMessage(R.string.message_text_not_found);
+                builder.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                    }
+                });
+            } else {
+                builder.setTitle(R.string.editor_no_more_found);
+                builder.setMessage(R.string.editor_keep_searching);
+                builder.setPositiveButton(R.string.editor_continue, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                        if (nextVar1 != -1 && nextVar2 != null) {
+                            NUIDocView.this.mCurrentSearchPage = nextVar1;
+                            NUIDocView.this.mCurrentSearchRect = new RectF(nextVar2);
+                            NUIDocView.this.navigateToMatch(nextVar1, nextVar2);
+                        } else if (nextVar1 == -1) {
+                            NUIDocView.this.mCurrentSearchPage = -1;
+                            NUIDocView.this.mCurrentSearchRect = null;
+                            SODoc doc = NUIDocView.this.getDoc();
+                            if (doc != null) {
+                                doc.a(0, 0.0F, 0.0F);
+                                NUIDocView.this.searchText();
+                            }
+                        }
+                    }
+                });
+                builder.setNegativeButton(R.string.editor_stop, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                    }
+                });
+            }
+            builder.setCancelable(true);
+            builder.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {
+                    NUIDocView.this.mNoMoreFoundDialog = null;
+                }
+            });
+            this.mNoMoreFoundDialog = builder.create();
+            this.mNoMoreFoundDialog.show();
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+    }
+
     private void k() {
         if (this.m == null) {
             this.m = new p() {
                 public void a() {
-                    NUIDocView.this.v();
-                    Utilities.yesNoMessage((Activity) NUIDocView.this.getContext(),
-                            NUIDocView.this.getResources().getString(R.string.editor_no_more_found),
-                            NUIDocView.this.getResources().getString(R.string.editor_keep_searching),
-                            NUIDocView.this.getResources().getString(R.string.editor_continue),
-                            NUIDocView.this.getResources().getString(R.string.editor_stop), new Runnable() {
-                                public void run() {
-                                    (new Handler()).post(new Runnable() {
-                                        public void run() {
-                                            NUIDocView.this.searchText();
-                                        }
-                                    });
-                                }
-                            }, new Runnable() {
-                                public void run() {
-                                }
-                            });
+                    android.util.Log.d("SEARCH_DEBUG", "No more results found callback 'a()' triggered");
+                    final Activity act = NUIDocView.this.activity();
+                    if (act != null) {
+                        act.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                NUIDocView.this.stopSearchTimeout();
+                                NUIDocView.this.mIsSearching = false;
+                                NUIDocView.this.v();
+                                NUIDocView.this.showNoMoreResultsDialog(-1, null, false);
+                            }
+                        });
+                    }
                 }
 
                 public void a(int var1) {
                 }
 
-                public void a(int var1, RectF var2) {
+                public void a(final int var1, final RectF var2) {
                     android.util.Log.d("SEARCH_DEBUG", "onFoundText reached. Page: " + var1 + ", Rect: " + var2);
-                    NUIDocView.this.v();
-                    SODoc doc = NUIDocView.this.getDoc();
-                    if (doc != null) {
-                        doc.setSelectionBackgroundColor("#FFFB00");
+                    final Activity act = NUIDocView.this.activity();
+                    if (act != null) {
+                        act.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                NUIDocView.this.stopSearchTimeout();
+                                NUIDocView.this.mIsSearching = false;
+                                NUIDocView.this.v();
+
+                                boolean isSingleResult = false;
+                                boolean isWrapAround = false;
+
+                                if (NUIDocView.this.mCurrentSearchPage != -1 && NUIDocView.this.mCurrentSearchRect != null) {
+                                    int cmp = NUIDocView.this.comparePositions(var1, var2,
+                                            NUIDocView.this.mCurrentSearchPage, NUIDocView.this.mCurrentSearchRect);
+                                    if (cmp == 0) {
+                                        isSingleResult = true;
+                                    } else if (NUIDocView.this.mSearchDirection == 1 && cmp < 0) {
+                                        isWrapAround = true;
+                                    } else if (NUIDocView.this.mSearchDirection == -1 && cmp > 0) {
+                                        isWrapAround = true;
+                                    }
+                                }
+
+                                if (isSingleResult || isWrapAround) {
+                                    android.util.Log.d("SEARCH_DEBUG", "Alert triggered: isSingleResult=" + isSingleResult + ", isWrapAround=" + isWrapAround);
+                                    NUIDocView.this.showNoMoreResultsDialog(var1, var2, isSingleResult);
+                                    return;
+                                }
+
+                                NUIDocView.this.mCurrentSearchPage = var1;
+                                NUIDocView.this.mCurrentSearchRect = var2 != null ? new RectF(var2) : null;
+                                if (var2 != null) {
+                                    NUIDocView.this.addSearchResultRect(var1, var2);
+                                }
+                                NUIDocView.this.navigateToMatch(var1, var2);
+                            }
+                        });
                     }
-                    NUIDocView.this.getDocView().onFoundText(var1, var2);
-                    NUIDocView.this.mDocView.scrollToPage(var1, true);
-                    NUIDocView.this.mDocView.scrollSelectionIntoView();
-                    NUIDocView.this.triggerRender();
                 }
 
                 public boolean b() {
+                    NUIDocView.this.stopSearchTimeout();
+                    NUIDocView.this.mIsSearching = false;
                     NUIDocView.this.searchText();
                     return true;
                 }
 
                 public boolean c() {
+                    NUIDocView.this.stopSearchTimeout();
+                    NUIDocView.this.mIsSearching = false;
                     NUIDocView.this.searchText();
                     return true;
                 }
 
                 public void d() {
+                    NUIDocView.this.stopSearchTimeout();
+                    NUIDocView.this.mIsSearching = false;
                     NUIDocView.this.v();
                 }
 
                 public void e() {
+                    NUIDocView.this.stopSearchTimeout();
+                    NUIDocView.this.mIsSearching = false;
                     NUIDocView.this.v();
                 }
             };
-            this.mSession.getDoc().a(this.m);
+            if (this.mSession != null && this.mSession.getDoc() != null) {
+                this.mSession.getDoc().a(this.m);
+            }
         }
 
-        this.mSession.getDoc().c(false);
+        if (this.mSession != null && this.mSession.getDoc() != null) {
+            this.mSession.getDoc().c(false);
+        }
     }
 
     private void n() {
@@ -780,15 +1155,11 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         if (var1 != null && !var1.isEmpty()) {
             String var2 = (new File(var1)).getName();
             if (!var2.isEmpty()) {
-                this.tvTittle.setText(var2);
-                if (this.tvTittleEdit != null) {
-                    this.tvTittleEdit.setText(var2);
-                }
+                if (this.tvTittle != null) this.tvTittle.setText(var2);
+                if (this.tvTittleEdit != null) this.tvTittleEdit.setText(var2);
             } else {
-                this.tvTittle.setText(var1);
-                if (this.tvTittleEdit != null) {
-                    this.tvTittleEdit.setText(var1);
-                }
+                if (this.tvTittle != null) this.tvTittle.setText(var1);
+                if (this.tvTittleEdit != null) this.tvTittleEdit.setText(var1);
             }
         }
 
@@ -800,55 +1171,131 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     private void searchText() {
-        android.util.Log.d("SEARCH_DEBUG", "searchText() called for: "
-                + (this.edtSearchTextInput != null ? this.edtSearchTextInput.getText().toString() : "null"));
-        Utilities.hideKeyboard(this.getContext());
-        this.u();
-        String var1 = this.edtSearchTextInput.getText().toString();
-        SODoc var2 = this.getDoc();
-        if (var2 != null) {
-            var2.setSelectionBackgroundColor("#FFFB00");
+        if (this.edtSearchTextInput == null || this.edtSearchTextInput.getText() == null) {
+            this.mIsSearching = false;
+            this.stopSearchTimeout();
+            return;
         }
+        String var1 = this.edtSearchTextInput.getText().toString().trim();
+        if (var1.isEmpty()) {
+            this.mIsSearching = false;
+            this.stopSearchTimeout();
+            return;
+        }
+        android.util.Log.d("SEARCH_DEBUG", "searchText() called for: " + var1);
+        Utilities.hideKeyboard(this.getContext());
+
+        SODoc var2 = this.getDoc();
+        if (var2 == null) {
+            this.mIsSearching = false;
+            this.stopSearchTimeout();
+            return;
+        }
+
+        if (this.mLastSearchQuery == null || !this.mLastSearchQuery.equalsIgnoreCase(var1)) {
+            this.mLastSearchQuery = var1;
+            this.mAllSearchResultRects.clear();
+            this.scanPdfForSearchResults(var1);
+        }
+
+        if (this.m == null) {
+            this.k();
+        }
+
+        if (var2.p()) {
+            var2.cancelSearch();
+        }
+
+        this.u();
+        var2.setSelectionBackgroundColor(SEARCH_COLOR_CURRENT);
         var2.b(var1);
         var2.q();
     }
 
+    public void clearSearchResultHighlight() {
+        final Activity act = this.activity();
+        if (act != null) {
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    NUIDocView.this.mCurrentSearchPage = -1;
+                    NUIDocView.this.mCurrentSearchRect = null;
+                    NUIDocView.this.mSearchDirection = 0;
+                    NUIDocView.this.mIsSearching = false;
+                    NUIDocView.this.mLastSearchQuery = null;
+                    NUIDocView.this.mAllSearchResultRects.clear();
+                    NUIDocView.this.stopSearchTimeout();
+                    if (NUIDocView.this.mNoMoreFoundDialog != null) {
+                        try {
+                            NUIDocView.this.mNoMoreFoundDialog.dismiss();
+                        } catch (Exception ignored) {}
+                        NUIDocView.this.mNoMoreFoundDialog = null;
+                    }
+                    SODoc doc = NUIDocView.this.getDoc();
+                    if (doc != null) {
+                        if (doc.p()) {
+                            doc.cancelSearch();
+                        }
+                        doc.clearSelection();
+                    }
+                    if (NUIDocView.this.getDocView() != null) {
+                        NUIDocView.this.getDocView().onSelectionChanged();
+                    }
+                    NUIDocView.this.onSelectionChanged();
+                    NUIDocView.this.triggerRender();
+                }
+            });
+        }
+    }
+
     private void u() {
-        if (this.progressDialog == null) {
-            (new Handler()).postDelayed(new Runnable() {
+        if (this.progressDialog == null && this.mSearchProgressRunnable == null) {
+            this.mSearchProgressRunnable = new Runnable() {
                 public void run() {
                     SODoc var1 = NUIDocView.this.getDoc();
                     if (var1 != null && NUIDocView.this.progressDialog == null && var1.p()) {
-                        NUIDocView var3 = NUIDocView.this;
-                        var3.progressDialog = new ProgressDialog(var3.getContext(),
-                                R.style.sodk_editor_alert_dialog_style);
-                        ProgressDialog var4 = NUIDocView.this.progressDialog;
-                        String var2 = NUIDocView.this.getResources().getString(R.string.editor_searching) +
-                                "...";
-                        var4.setMessage(var2);
-                        NUIDocView.this.progressDialog.setCancelable(false);
-                        NUIDocView.this.progressDialog.setButton(-2,
-                                NUIDocView.this.getResources().getString(R.string.editor_cancel),
-                                new DialogInterface.OnClickListener() {
-                                    public void onClick(DialogInterface var1, int var2) {
+                        Activity act = NUIDocView.this.activity();
+                        if (act == null || act.isFinishing()) {
+                            return;
+                        }
+                        try {
+                            AppLoadingDialog dialog = new AppLoadingDialog(act);
+                            String var2 = NUIDocView.this.getResources().getString(R.string.editor_searching) + "...";
+                            dialog.setMessage(var2);
+                            dialog.setCancelable(true);
+                            dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+                                @Override
+                                public void onCancel(DialogInterface d) {
+                                    if (NUIDocView.this.getDoc() != null) {
                                         NUIDocView.this.getDoc().cancelSearch();
                                     }
-                                });
-                        NUIDocView.this.progressDialog.show();
+                                }
+                            });
+                            NUIDocView.this.progressDialog = dialog;
+                            dialog.show();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
                     }
-
                 }
-            }, 1000L);
+            };
+            this.mSearchProgressHandler.postDelayed(this.mSearchProgressRunnable, 1000L);
         }
     }
 
     private void v() {
-        ProgressDialog var1 = this.progressDialog;
-        if (var1 != null) {
-            var1.dismiss();
+        if (this.mSearchProgressRunnable != null) {
+            this.mSearchProgressHandler.removeCallbacks(this.mSearchProgressRunnable);
+            this.mSearchProgressRunnable = null;
+        }
+        if (this.progressDialog != null) {
+            try {
+                this.progressDialog.dismiss();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             this.progressDialog = null;
         }
-
     }
 
     private void w() {
@@ -872,7 +1319,14 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     protected Activity activity() {
-        return (Activity) this.getContext();
+        Context context = this.getContext();
+        while (context instanceof ContextWrapper) {
+            if (context instanceof Activity) {
+                return (Activity) context;
+            }
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     public void addDeleteOnClose(String var1) {
@@ -942,69 +1396,97 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         this.edtSearchTextInput = this.findViewById(R.id.et_search_text);
         this.tvPageNumber = this.findViewById(R.id.footer_page_text);
 
-        this.tvPageNumber.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                GoToPageDialog dialog = new GoToPageDialog(getContext(), new GoToPageDialogListener() {
-                    @Override
-                    public void onPageNum(int pageNumber) {
-                        goToPage(pageNumber);
+        if (this.tvPageNumber != null) {
+            this.tvPageNumber.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    GoToPageDialog dialog = new GoToPageDialog(getContext(), new GoToPageDialogListener() {
+                        @Override
+                        public void onPageNum(int pageNumber) {
+                            goToPage(pageNumber);
+                        }
+                    }, getPageCount());
+                    Window window = dialog.getWindow();
+                    if (window != null) {
+                        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
+                        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     }
-                }, getPageCount());
-                Window window = dialog.getWindow();
-                assert window != null;
-                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
-                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                dialog.show();
-            }
-        });
-        this.edtSearchTextInput.setOnEditorActionListener(new SOEditTextOnEditorActionListener() {
-            public boolean onEditorAction(SOEditText var1, int var2, KeyEvent var3) {
-                if (var2 == 5) {
-                    NUIDocView.this.onSearchNext();
-                    return true;
-                } else {
-                    return false;
+                    dialog.show();
                 }
-            }
-        });
-        this.edtSearchTextInput.setOnKeyListener(new OnKeyListener() {
-            public boolean onKey(View var1, int var2, KeyEvent var3) {
-                return var2 == 67 && NUIDocView.this.edtSearchTextInput.getSelectionStart() == 0
-                        && NUIDocView.this.edtSearchTextInput.getSelectionEnd() == 0;
-            }
-        });
-        this.btnSearchNext.setEnabled(false);
-        this.btnSearchPrevious.setEnabled(false);
-        this.edtSearchTextInput.addTextChangedListener(new TextWatcher() {
-            public void afterTextChanged(Editable var1) {
-            }
-
-            public void beforeTextChanged(CharSequence var1, int var2, int var3, int var4) {
-            }
-
-            public void onTextChanged(CharSequence charSequence, int var2, int var3, int var4) {
-                if (charSequence.length() > 0) {
-                    btnClearSearchText.setVisibility(View.VISIBLE);
-                } else if (charSequence.length() == 0) {
-                    btnClearSearchText.setVisibility(View.GONE);
+            });
+        }
+        if (this.edtSearchTextInput != null) {
+            this.edtSearchTextInput.setOnEditorActionListener(new SOEditTextOnEditorActionListener() {
+                public boolean onEditorAction(SOEditText var1, int var2, KeyEvent var3) {
+                    if (var2 == EditorInfo.IME_ACTION_SEARCH
+                            || var2 == EditorInfo.IME_ACTION_GO
+                            || var2 == EditorInfo.IME_ACTION_DONE
+                            || var2 == EditorInfo.IME_ACTION_NEXT
+                            || (var3 != null && var3.getKeyCode() == KeyEvent.KEYCODE_ENTER && var3.getAction() == KeyEvent.ACTION_DOWN)) {
+                        NUIDocView.this.onSearchNext();
+                        return true;
+                    } else {
+                        return false;
+                    }
                 }
-                NUIDocView.this.setSearchStart();
-                var2 = charSequence.toString().length();
-                boolean var6 = false;
-                boolean var7;
-                var7 = var2 > 0;
-
-                NUIDocView.this.btnSearchNext.setEnabled(var7);
-                var7 = var6;
-                if (!charSequence.toString().isEmpty()) {
-                    var7 = true;
+            });
+            this.edtSearchTextInput.setOnKeyListener(new OnKeyListener() {
+                public boolean onKey(View var1, int var2, KeyEvent var3) {
+                    return var2 == 67 && NUIDocView.this.edtSearchTextInput.getSelectionStart() == 0
+                            && NUIDocView.this.edtSearchTextInput.getSelectionEnd() == 0;
+                }
+            });
+        }
+        if (this.btnSearchNext != null) {
+            this.btnSearchNext.setEnabled(false);
+        }
+        if (this.btnSearchPrevious != null) {
+            this.btnSearchPrevious.setEnabled(false);
+        }
+        if (this.edtSearchTextInput != null) {
+            this.edtSearchTextInput.addTextChangedListener(new TextWatcher() {
+                public void afterTextChanged(Editable var1) {
                 }
 
-                NUIDocView.this.btnSearchPrevious.setEnabled(var7);
-            }
-        });
-        this.edtSearchTextInput.setCustomSelectionActionModeCallback(Utilities.editFieldDlpHandler);
+                public void beforeTextChanged(CharSequence var1, int var2, int var3, int var4) {
+                }
+
+                public void onTextChanged(CharSequence charSequence, int var2, int var3, int var4) {
+                    if (btnClearSearchText != null) {
+                        if (charSequence != null && charSequence.length() > 0) {
+                            btnClearSearchText.setVisibility(View.VISIBLE);
+                        } else {
+                            btnClearSearchText.setVisibility(View.GONE);
+                        }
+                    }
+                    if (charSequence == null || charSequence.toString().trim().isEmpty()) {
+                        NUIDocView.this.clearSearchResultHighlight();
+                    } else {
+                        NUIDocView.this.mCurrentSearchPage = -1;
+                        NUIDocView.this.mCurrentSearchRect = null;
+                        NUIDocView.this.mSearchDirection = 0;
+                    }
+                    NUIDocView.this.setSearchStart();
+                    var2 = charSequence != null ? charSequence.toString().length() : 0;
+                    boolean var6 = false;
+                    boolean var7;
+                    var7 = var2 > 0;
+
+                    if (NUIDocView.this.btnSearchNext != null) {
+                        NUIDocView.this.btnSearchNext.setEnabled(var7);
+                    }
+                    var7 = var6;
+                    if (charSequence != null && !charSequence.toString().isEmpty()) {
+                        var7 = true;
+                    }
+
+                    if (NUIDocView.this.btnSearchPrevious != null) {
+                        NUIDocView.this.btnSearchPrevious.setEnabled(var7);
+                    }
+                }
+            });
+            this.edtSearchTextInput.setCustomSelectionActionModeCallback(Utilities.editFieldDlpHandler);
+        }
 
         this.btnPrint = (ImageView) this.createToolbarButton(R.id.btnPrint);
 
@@ -1030,14 +1512,21 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         }
 
         RelativeLayout var7 = this.findViewById(R.id.doc_inner_container);
-        var7.addView(this.mDocView, 0);
+        if (var7 != null && this.mDocView != null) {
+            var7.addView(this.mDocView, 0);
+            this.mDocView.setup(var7);
+            this.setupFastScroller(var7);
+        }
 
-        this.mDocView.setup(var7);
+        this.setupMagnifierOverlay();
+        this.setupSelectionToolbar();
         if (this.usePagesView()) {
-            var7 = this.findViewById(R.id.pages_container);
-            var7.addView(this.mDocListPageViews);
-            this.mDocListPageViews.setup(var7);
-            this.mDocListPageViews.setCanManipulatePages(this.canCanManipulatePages());
+            RelativeLayout pagesContainer = this.findViewById(R.id.pages_container);
+            if (pagesContainer != null && this.mDocListPageViews != null) {
+                pagesContainer.addView(this.mDocListPageViews);
+                this.mDocListPageViews.setup(pagesContainer);
+                this.mDocListPageViews.setCanManipulatePages(this.canCanManipulatePages());
+            }
         }
 
         this.tvTittle = this.findViewById(R.id.tvTittle);
@@ -1319,7 +1808,37 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                                             });
 
                                 }
-                                NUIDocView.this.mSession.open(NUIDocView.this.mSOFileState.getInternalPath());
+                                String openPath = NUIDocView.this.mSOFileState != null ? NUIDocView.this.mSOFileState.getInternalPath() : NUIDocView.this.l;
+                                if (openPath != null) {
+                                    File internalFile = new File(openPath);
+                                    Log.d("NUIDocView", "Attempting openPath: " + openPath + " exists=" + internalFile.exists() + " len=" + internalFile.length() + " original l=" + NUIDocView.this.l);
+                                    if (!internalFile.exists() || internalFile.length() == 0) {
+                                        if (NUIDocView.this.l != null) {
+                                            File origFile = new File(NUIDocView.this.l);
+                                            if (origFile.exists() && origFile.length() > 0) {
+                                                try {
+                                                    File parent = internalFile.getParentFile();
+                                                    if (parent != null && !parent.exists()) parent.mkdirs();
+                                                    try (java.io.FileInputStream in = new java.io.FileInputStream(origFile);
+                                                         java.io.FileOutputStream out = new java.io.FileOutputStream(internalFile)) {
+                                                        byte[] buf = new byte[32768];
+                                                        int len;
+                                                        while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                                                        out.flush();
+                                                    }
+                                                } catch (Exception ex) {
+                                                    Log.e("NUIDocView", "Fallback copy from l to internalPath failed", ex);
+                                                }
+                                                if (!internalFile.exists() || internalFile.length() == 0) {
+                                                    openPath = NUIDocView.this.l;
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    openPath = NUIDocView.this.l;
+                                }
+                                NUIDocView.this.mSession.open(openPath);
                                 NUIDocView.this.mDocView.setDoc(NUIDocView.this.mSession.getDoc());
                                 if (NUIDocView.this.usePagesView()) {
                                     NUIDocView.this.mDocListPageViews.setDoc(NUIDocView.this.mSession.getDoc());
@@ -1454,6 +1973,378 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         return new DocView(var1);
     }
 
+    /*
+     * Setup CircularMagnifierView overlay across PDF, DOC, and PPT
+     */
+    protected void setupMagnifierOverlay() {
+        try {
+            if (mCircularMagnifierView == null) {
+                mCircularMagnifierView = new CircularMagnifierView(getContext());
+                this.addView(mCircularMagnifierView, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                ));
+                mCircularMagnifierView.setVisibility(GONE);
+
+                DocView mainView = getDocView();
+                if (mainView instanceof MagnifierDocViewInterface) {
+                    MagnifierDocViewInterface magDocView = (MagnifierDocViewInterface) mainView;
+                    magDocView.setMagnifierView(mCircularMagnifierView);
+
+                    magDocView.setSelectionCallback(new MagnifierDocViewInterface.SelectionCallback() {
+                        @Override
+                        public void onSelectionStarted() {
+                            hideSelectionToolbar();
+                        }
+
+                        @Override
+                        public void onSelectionFinished(boolean hasSelection, float lastTouchX, float lastTouchY, String selectedText) {
+                            mCurrentSelectedText = selectedText != null ? selectedText.trim() : "";
+                            Log.d("PDFSelection", "NUIDocView onSelectionFinished: hasSelection=" + hasSelection + ", text=\"" + mCurrentSelectedText + "\" (len=" + mCurrentSelectedText.length() + ")");
+                            if (isEditingSelection()) {
+                                return;
+                            }
+                            if (hasSelection && !mCurrentSelectedText.isEmpty()) {
+                                showSelectionToolbar(lastTouchX, lastTouchY);
+                            } else {
+                                hideSelectionToolbar();
+                            }
+                        }
+
+                        @Override
+                        public void onSelectionDismissRequested() {
+                            if (isEditingSelection()) {
+                                return;
+                            }
+                            mCurrentSelectedText = "";
+                            hideSelectionToolbar();
+                        }
+
+                        @Override
+                        public void onSingleTap() {
+                            toggleDocumentToolbars();
+                        }
+                    });
+                }
+            }
+        } catch (Throwable t) {
+            Log.e("NUIDocView", "Failed to setup magnifier overlay", t);
+        }
+    }
+
+    /*
+     * Setup Floating Selection Action Toolbar (Copy, Edit, Share) across PDF, DOC, and PPT
+     */
+    protected void setupSelectionToolbar() {
+        try {
+            if (mSelectionActionToolbar == null) {
+                LayoutInflater inflater = LayoutInflater.from(getContext());
+                mSelectionActionToolbar = inflater.inflate(R.layout.view_text_selection_actions, this, false);
+
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+                mSelectionActionToolbar.setLayoutParams(lp);
+                mSelectionActionToolbar.setVisibility(GONE);
+                this.addView(mSelectionActionToolbar);
+
+                // Copy Action: copies verified text, shows Toast, clears selection highlight per lifecycle rule
+                View actionCopy = mSelectionActionToolbar.findViewById(R.id.actionCopy);
+                if (actionCopy != null) {
+                    actionCopy.setOnClickListener(new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            String text = getVerifiedSelectedText();
+                            Log.d("PDFSelection", "Copy action clicked: \"" + text + "\"");
+                            if (!text.isEmpty()) {
+                                try {
+                                    ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                                    if (cm != null) {
+                                        ClipData clip = ClipData.newPlainText("Copied Text", text);
+                                        cm.setPrimaryClip(clip);
+                                        Toast.makeText(getContext(), getContext().getString(R.string.message_copied_to_clipboard), Toast.LENGTH_SHORT).show();
+                                    }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                    Toast.makeText(getContext(), "Failed to copy to clipboard", Toast.LENGTH_SHORT).show();
+                                }
+                            } else {
+                                Toast.makeText(getContext(), "No selectable text found on this page", Toast.LENGTH_SHORT).show();
+                            }
+                            // Dismiss toolbar & clear selection so no lingering highlight remains after Copy
+                            hideSelectionToolbar();
+                            clearActiveSelection();
+                        }
+                    });
+                }
+
+                // Share Action: shares verified selected text
+                View actionShare = mSelectionActionToolbar.findViewById(R.id.actionShare);
+                if (actionShare != null) {
+                    actionShare.setOnClickListener(new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            String textToShare = getVerifiedSelectedText();
+                            Log.d("PDFSelection", "Share action clicked: \"" + textToShare + "\"");
+                            if (!textToShare.isEmpty()) {
+                                try {
+                                    ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                                    if (cm != null) {
+                                        ClipData clip = ClipData.newPlainText("Copied Text", textToShare);
+                                        cm.setPrimaryClip(clip);
+                                    }
+                                } catch (Exception ignored) {}
+                                try {
+                                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                                    shareIntent.setType("text/plain");
+                                    shareIntent.putExtra(Intent.EXTRA_TEXT, textToShare);
+                                    getContext().startActivity(Intent.createChooser(shareIntent, "Share text"));
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                    Toast.makeText(getContext(), "Failed to open share dialog", Toast.LENGTH_SHORT).show();
+                                }
+                            } else {
+                                Toast.makeText(getContext(), "No selectable text found on this page", Toast.LENGTH_SHORT).show();
+                            }
+                            hideSelectionToolbar();
+                        }
+                    });
+                }
+
+                // Edit Action: dismisses floating toolbar, enters edit mode, and keeps selected text highlighted on screen
+                View actionEdit = mSelectionActionToolbar.findViewById(R.id.actionEdit);
+                if (actionEdit != null) {
+                    actionEdit.setOnClickListener(new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            startEditingSelection();
+                        }
+                    });
+                }
+            }
+        } catch (Throwable t) {
+            Log.e("NUIDocView", "Failed to setup selection toolbar", t);
+        }
+    }
+
+    public boolean isEditingSelection() {
+        return this.isEditingSelection;
+    }
+
+    public void setEditingSelection(boolean editing) {
+        this.isEditingSelection = editing;
+        DocView dv = getDocView();
+        if (dv instanceof MagnifierDocViewInterface) {
+            ((MagnifierDocViewInterface) dv).setEditingSelection(editing);
+        }
+    }
+
+    public void startEditingSelection() {
+        setEditingSelection(true);
+        hideSelectionToolbar();
+        if (this.btnEditTab != null) {
+            this.btnEditTab.performClick();
+        } else {
+            activity().runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    NUIDocView.this.h();
+                    onSelectionChanged();
+                    if (bottomToolBar != null) {
+                        bottomToolBar.setClickable(false);
+                        bottomToolBar.setFocusable(false);
+                    }
+                    NUIDocView.this.setEnableBottomBtn(false);
+                    if (headerContainer != null) headerContainer.setVisibility(VISIBLE);
+                    if (bottomContainer != null) bottomContainer.setVisibility(VISIBLE);
+                    isFullScreen = true;
+                    if (bottomToolBarEdit != null) bottomToolBarEdit.setVisibility(VISIBLE);
+                    if (toolbarSearchContainer != null) toolbarSearchContainer.setVisibility(GONE);
+                    if (toolbarContainer != null) toolbarContainer.setVisibility(GONE);
+                    if (toolbarEditContainer != null) toolbarEditContainer.setVisibility(VISIBLE);
+                    layoutNow();
+                }
+            });
+        }
+    }
+
+    public void clearActiveSelection() {
+        clearActiveSelection(false);
+    }
+
+    public void clearActiveSelection(boolean force) {
+        if (!force && isEditingSelection()) {
+            return;
+        }
+        mCurrentSelectedText = "";
+        DocView dv = getDocView();
+        if (dv instanceof MagnifierDocViewInterface) {
+            ((MagnifierDocViewInterface) dv).clearActiveSelection(force);
+        } else if (dv != null) {
+            try {
+                if (getDoc() != null) {
+                    getDoc().clearSelection();
+                }
+                dv.onSelectionChanged();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    protected String getVerifiedSelectedText() {
+        if (mCurrentSelectedText != null && !mCurrentSelectedText.trim().isEmpty()) {
+            return mCurrentSelectedText.trim();
+        }
+        DocView dv = getDocView();
+        if (dv instanceof MagnifierDocViewInterface) {
+            String text = ((MagnifierDocViewInterface) dv).getSelectedText();
+            if (text != null && !text.trim().isEmpty()) {
+                mCurrentSelectedText = text.trim();
+                return mCurrentSelectedText;
+            }
+        }
+        try {
+            if (getDoc() != null) {
+                String text = getDoc().getSelectionAsText();
+                if (text != null && !text.trim().isEmpty()) {
+                    mCurrentSelectedText = text.trim();
+                    return mCurrentSelectedText;
+                }
+                getDoc().selectionCopyToClip();
+                text = getDoc().getClipboardAsText();
+                if (text != null && !text.trim().isEmpty()) {
+                    mCurrentSelectedText = text.trim();
+                    return mCurrentSelectedText;
+                }
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    protected void showSelectionToolbar(float fallbackX, float fallbackY) {
+        if (isEditingSelection()) {
+            return;
+        }
+        if (mSelectionActionToolbar == null) {
+            setupSelectionToolbar();
+        }
+        if (mSelectionActionToolbar == null) {
+            return;
+        }
+
+        View actionEdit = mSelectionActionToolbar.findViewById(R.id.actionEdit);
+        if (actionEdit != null) {
+            if (this instanceof NUIDocViewOther) {
+                actionEdit.setVisibility(GONE);
+            } else {
+                actionEdit.setVisibility(VISIBLE);
+            }
+        }
+
+        mSelectionActionToolbar.measure(
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        );
+        int toolbarW = mSelectionActionToolbar.getMeasuredWidth();
+        int toolbarH = mSelectionActionToolbar.getMeasuredHeight();
+
+        float anchorX = fallbackX;
+        float anchorY = fallbackY;
+        float boxHeight = 0f;
+        boolean anchoredToBox = false;
+
+        try {
+            DocView dv = getDocView();
+            if (dv instanceof MagnifierDocViewInterface) {
+                DocPageView pageView = ((MagnifierDocViewInterface) dv).getSelectedPageView();
+                if (pageView != null) {
+                    SOSelectionLimits limits = pageView.selectionLimits();
+                    if (limits != null && limits.getBox() != null) {
+                        Rect viewRect = pageView.pageToView(limits.getBox());
+                        int[] pvLoc = new int[2];
+                        pageView.getLocationInWindow(pvLoc);
+                        int[] rootLoc = new int[2];
+                        getLocationInWindow(rootLoc);
+                        anchorX = (pvLoc[0] - rootLoc[0]) + viewRect.centerX();
+                        anchorY = (pvLoc[1] - rootLoc[1]) + viewRect.top;
+                        boxHeight = viewRect.height();
+                        anchoredToBox = true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (!anchoredToBox) {
+            DocView docView = getDocView();
+            if (docView != null) {
+                int[] docLoc = new int[2];
+                docView.getLocationInWindow(docLoc);
+                int[] rootLoc = new int[2];
+                getLocationInWindow(rootLoc);
+                anchorX += (docLoc[0] - rootLoc[0]);
+                anchorY += (docLoc[1] - rootLoc[1]);
+            }
+        }
+
+        float posX = anchorX - (toolbarW / 2f);
+        posX = Math.max(16f, Math.min(posX, getWidth() - toolbarW - 16f));
+
+        float margin = Utilities.convertDpToPixel(14f);
+        float posY = anchorY - toolbarH - margin;
+        if (posY < margin) {
+            posY = anchorY + (boxHeight > 0 ? boxHeight : 0) + margin;
+        }
+        posY = Math.max(margin, Math.min(posY, getHeight() - toolbarH - margin));
+
+        mSelectionActionToolbar.setX(posX);
+        mSelectionActionToolbar.setY(posY);
+        mSelectionActionToolbar.setAlpha(0f);
+        mSelectionActionToolbar.setVisibility(VISIBLE);
+        mSelectionActionToolbar.animate().alpha(1f).setDuration(180).start();
+    }
+
+    protected void hideSelectionToolbar() {
+        if (mSelectionActionToolbar != null && mSelectionActionToolbar.getVisibility() == VISIBLE) {
+            mSelectionActionToolbar.animate().alpha(0f).setDuration(120).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    if (mSelectionActionToolbar != null) {
+                        mSelectionActionToolbar.setVisibility(GONE);
+                    }
+                }
+            }).start();
+        }
+    }
+
+    public boolean isEditingActive() {
+        return (this.toolbarEditContainer != null && this.toolbarEditContainer.getVisibility() == VISIBLE)
+                || (this.bottomToolBarEdit != null && this.bottomToolBarEdit.getVisibility() == VISIBLE);
+    }
+
+    public void toggleDocumentToolbars() {
+        if (isEditingActive()) {
+            if (this.toolbarEditContainer != null) this.toolbarEditContainer.setVisibility(VISIBLE);
+            if (this.bottomToolBarEdit != null) this.bottomToolBarEdit.setVisibility(VISIBLE);
+            if (this.headerContainer != null) this.headerContainer.setVisibility(VISIBLE);
+            if (this.bottomContainer != null) this.bottomContainer.setVisibility(VISIBLE);
+            return;
+        }
+        if (this.toolbarSearchContainer != null && this.toolbarSearchContainer.getVisibility() == VISIBLE) {
+            return;
+        }
+        boolean isCurrentlyVisible = (this.headerContainer != null && this.headerContainer.getVisibility() == VISIBLE)
+                || (this.bottomContainer != null && this.bottomContainer.getVisibility() == VISIBLE);
+        if (isCurrentlyVisible) {
+            this.onFullScreenHide();
+            this.isFullScreen = false;
+        } else {
+            this.onFullScreenShow();
+            this.isFullScreen = true;
+        }
+    }
+
     protected View createToolbarButton(int idView) {
         View mView = this.findViewById(idView);
         if (mView != null) {
@@ -1563,7 +2454,25 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     public void doCopy() {
-        this.mSession.getDoc().I();
+        if (this.mSession != null && this.mSession.getDoc() != null) {
+            SODoc doc = this.mSession.getDoc();
+            doc.I();
+            try {
+                String text = getVerifiedSelectedText();
+                if (!text.isEmpty()) {
+                    ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        ClipData clip = ClipData.newPlainText("Copied Text", text);
+                        cm.setPrimaryClip(clip);
+                        Toast.makeText(getContext(), getContext().getString(R.string.message_copied_to_clipboard), Toast.LENGTH_SHORT).show();
+                    }
+                }
+                clearActiveSelection();
+                hideSelectionToolbar();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
     }
 
     public void doCut() {
@@ -1806,6 +2715,9 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     public boolean documentHasBeenModified() {
+        if (this.mIsSaved) {
+            return false;
+        }
         SODocSession var1 = this.mSession;
         boolean var2;
         var2 = var1 != null && var1.getDoc() != null && this.mSOFileState != null
@@ -1947,44 +2859,8 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                                             public void run() {
                                                 if (NUIDocView.this.k != null) {
                                                     NUIDocView.this.onCustomSaveButton();
-                                                } else if (NUIDocView.this.T) {
-                                                    NUIDocView.this.a(true);
                                                 } else {
-                                                    NUIDocView.this.mSession.getDoc().a(
-                                                            NUIDocView.this.mSOFileState.getInternalPath(),
-                                                            new SODocSaveListener() {
-                                                                public void onComplete(int var1, int var2) {
-                                                                    if (var1 == 0) {
-                                                                        NUIDocView.this.mSOFileState.saveFile();
-                                                                        if (NUIDocView.this.n != null) {
-                                                                            NUIDocView.this.n.postSaveHandler(
-                                                                                    new SOSaveAsComplete() {
-                                                                                        public void onComplete(int var1,
-                                                                                                String var2) {
-                                                                                            NUIDocView.this.mSOFileState
-                                                                                                    .closeFile();
-                                                                                            // NUIDocView.this.prefinish();
-                                                                                        }
-                                                                                    });
-                                                                        } else {
-                                                                            NUIDocView.this.mSOFileState.closeFile();
-                                                                            NUIDocView.this.prefinish();
-                                                                        }
-                                                                    } else {
-                                                                        NUIDocView.this.mSOFileState.closeFile();
-                                                                        String var3 = String.format(
-                                                                                NUIDocView.this.activity().getString(
-                                                                                        R.string.error_saving_document),
-                                                                                var2);
-                                                                        Utilities.showMessage(
-                                                                                NUIDocView.this.activity(),
-                                                                                NUIDocView.this.activity().getString(
-                                                                                        R.string.editor_error),
-                                                                                var3);
-                                                                    }
-
-                                                                }
-                                                            });
+                                                    NUIDocView.this.a(true);
                                                 }
 
                                             }
@@ -1996,7 +2872,23 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
 
                                     @Override
                                     public void onDiscard() {
-                                        NUIDocView.this.mSOFileState.closeFile();
+                                        try {
+                                            if (NUIDocView.this.mSOFileState != null) {
+                                                String internalPath = NUIDocView.this.mSOFileState.getInternalPath();
+                                                if (internalPath != null) {
+                                                    File f = new File(internalPath);
+                                                    if (f.exists()) f.delete();
+                                                }
+                                                String openedPath = NUIDocView.this.mSOFileState.getOpenedPath();
+                                                if (openedPath != null && openedPath.contains("cache")) {
+                                                    File f = new File(openedPath);
+                                                    if (f.exists()) f.delete();
+                                                }
+                                                NUIDocView.this.mSOFileState.setHasChanges(false);
+                                                NUIDocView.this.mSOFileState.closeFile();
+                                            }
+                                        } catch (Exception ignored) {}
+                                        NUIDocView.this.setDocSaved(true);
                                         NUIDocView.this.e = Boolean.FALSE;
                                         NUIDocView.this.prefinish();
                                     }
@@ -2139,6 +3031,16 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     public void onBackPressed() {
+        if (this.documentHasBeenModified()) {
+            this.goBack();
+            return;
+        }
+        if (isEditingActive()) {
+            if (this.btnCloseEdit != null) {
+                this.btnCloseEdit.performClick();
+                return;
+            }
+        }
         this.goBack();
     }
 
@@ -2160,11 +3062,221 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     public void changeOrientationOnClick() {
         int currentOrientation = getResources().getConfiguration().orientation;
 
-        if (currentOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+        if (currentOrientation == Configuration.ORIENTATION_PORTRAIT) {
             this.activity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         } else {
-            this.activity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            this.activity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
+    }
+
+    private void setupFastScroller(RelativeLayout docInnerContainer) {
+        if (docInnerContainer == null) {
+            return;
+        }
+
+        final float density = getResources().getDisplayMetrics().density;
+        int scrollerWidth = (int) (36 * density);
+
+        fastScrollerLayout = new RelativeLayout(getContext());
+        RelativeLayout.LayoutParams containerParams = new RelativeLayout.LayoutParams(
+                scrollerWidth,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        containerParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        containerParams.addRule(RelativeLayout.ALIGN_PARENT_END);
+        fastScrollerLayout.setLayoutParams(containerParams);
+        fastScrollerLayout.setClipChildren(false);
+        fastScrollerLayout.setClipToPadding(false);
+
+        // Track
+        View scrollerTrack = new View(getContext());
+        int trackWidth = (int) (3 * density);
+        RelativeLayout.LayoutParams trackParams = new RelativeLayout.LayoutParams(
+                trackWidth,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        trackParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        trackParams.addRule(RelativeLayout.ALIGN_PARENT_END);
+        trackParams.rightMargin = (int) (6 * density);
+        trackParams.topMargin = (int) (8 * density);
+        trackParams.bottomMargin = (int) (8 * density);
+        scrollerTrack.setLayoutParams(trackParams);
+        GradientDrawable trackBg = new GradientDrawable();
+        trackBg.setCornerRadius(1.5f * density);
+        trackBg.setColor(0x15000000);
+        scrollerTrack.setBackground(trackBg);
+        fastScrollerLayout.addView(scrollerTrack);
+
+        // Thumb container
+        int thumbHeight = (int) (48 * density);
+        final FrameLayout thumbContainer = new FrameLayout(getContext());
+        RelativeLayout.LayoutParams thumbParams = new RelativeLayout.LayoutParams(
+                scrollerWidth,
+                thumbHeight
+        );
+        thumbParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        thumbParams.addRule(RelativeLayout.ALIGN_PARENT_END);
+        thumbContainer.setLayoutParams(thumbParams);
+
+        // Visible thumb pill
+        View thumbPill = new View(getContext());
+        int pillWidth = (int) (5 * density);
+        int pillHeight = (int) (36 * density);
+        FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(
+                pillWidth,
+                pillHeight
+        );
+        pillParams.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+        pillParams.rightMargin = (int) (5 * density);
+        thumbPill.setLayoutParams(pillParams);
+        final GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setCornerRadius(2.5f * density);
+        pillBg.setColor(0x99555555);
+        thumbPill.setBackground(pillBg);
+        thumbContainer.addView(thumbPill);
+
+        fastScrollerThumb = thumbContainer;
+        fastScrollerThumb.setAlpha(0.0f);
+        fastScrollerLayout.addView(fastScrollerThumb);
+
+        // Floating page bubble indicator
+        fastScrollerBubble = new TextView(getContext());
+        RelativeLayout.LayoutParams bubbleParams = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        bubbleParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        bubbleParams.addRule(RelativeLayout.ALIGN_PARENT_END);
+        bubbleParams.rightMargin = (int) (42 * density);
+        fastScrollerBubble.setLayoutParams(bubbleParams);
+        fastScrollerBubble.setTextColor(0xFFFFFFFF);
+        fastScrollerBubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        fastScrollerBubble.setTypeface(Typeface.DEFAULT_BOLD);
+        int padH = (int) (10 * density);
+        int padV = (int) (5 * density);
+        fastScrollerBubble.setPadding(padH, padV, padH, padV);
+        GradientDrawable bubbleBg = new GradientDrawable();
+        bubbleBg.setCornerRadius(14 * density);
+        bubbleBg.setColor(0xDD222222);
+        fastScrollerBubble.setBackground(bubbleBg);
+        fastScrollerBubble.setVisibility(GONE);
+        fastScrollerLayout.addView(fastScrollerBubble);
+
+        docInnerContainer.addView(fastScrollerLayout);
+
+        fastScrollerLayout.setOnTouchListener(new OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                final int totalPages = getPageCount();
+                int totalHeight = (mDocView != null && mDocView.mAllPagesRect != null) ? mDocView.mAllPagesRect.height() : 0;
+                int visibleHeight = mDocView != null ? mDocView.getHeight() : 0;
+                int maxScroll = totalHeight - visibleHeight;
+
+                if (totalPages <= 1 && maxScroll <= 0) {
+                    return false;
+                }
+
+                int trackH = fastScrollerLayout.getHeight();
+                int thumbH = fastScrollerThumb.getHeight();
+                if (trackH <= thumbH) return false;
+
+                switch (event.getAction()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        isDraggingFastScroller = true;
+                        fastScrollerHandler.removeCallbacks(hideFastScrollerRunnable);
+                        fastScrollerThumb.animate().cancel();
+                        fastScrollerThumb.setAlpha(1.0f);
+                        pillBg.setColor(0xFF2196F3);
+                        fastScrollerBubble.setVisibility(VISIBLE);
+                        // fall-through
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        float y = event.getY();
+                        float clampY = Math.max(0, Math.min(y - thumbH / 2f, trackH - thumbH));
+                        fastScrollerThumb.setTranslationY(clampY);
+
+                        float progress = clampY / (float) (trackH - thumbH);
+                        float bubbleY = Math.max(0, Math.min(clampY + (thumbH - fastScrollerBubble.getHeight()) / 2f, trackH - fastScrollerBubble.getHeight()));
+                        fastScrollerBubble.setTranslationY(bubbleY);
+
+                        int targetPage = Math.min(totalPages - 1, Math.max(0, Math.round(progress * (totalPages - 1))));
+                        fastScrollerBubble.setText(String.format(Locale.getDefault(), "%d / %d", targetPage + 1, totalPages));
+
+                        if (maxScroll > 0) {
+                            int targetY = (int) (progress * maxScroll);
+                            mDocView.scrollTo(mDocView.getScrollX(), targetY);
+                        } else if (mDocView != null) {
+                            mDocView.scrollToPage(targetPage, false);
+                        }
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL: {
+                        isDraggingFastScroller = false;
+                        pillBg.setColor(0x99555555);
+                        float finalProgress = fastScrollerThumb.getTranslationY() / (float) (trackH - thumbH);
+                        int finalPage = Math.min(totalPages - 1, Math.max(0, Math.round(finalProgress * (totalPages - 1))));
+                        if (mDocView != null) {
+                            mDocView.scrollToPage(finalPage, false);
+                            triggerRender();
+                        }
+                        fastScrollerBubble.setVisibility(GONE);
+                        fastScrollerHandler.removeCallbacks(hideFastScrollerRunnable);
+                        fastScrollerHandler.postDelayed(hideFastScrollerRunnable, 1500L);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+
+        mDocView.getViewTreeObserver().addOnScrollChangedListener(new ViewTreeObserver.OnScrollChangedListener() {
+            @Override
+            public void onScrollChanged() {
+                updateFastScrollerPosition();
+            }
+        });
+    }
+
+    public void updateFastScrollerPosition() {
+        if (fastScrollerLayout == null || fastScrollerThumb == null || isDraggingFastScroller) {
+            return;
+        }
+
+        int totalPages = getPageCount();
+        int totalHeight = (mDocView != null && mDocView.mAllPagesRect != null) ? mDocView.mAllPagesRect.height() : 0;
+        int visibleHeight = mDocView != null ? mDocView.getHeight() : 0;
+        int maxScroll = totalHeight - visibleHeight;
+
+        if (totalPages <= 1 && maxScroll <= 0) {
+            fastScrollerLayout.setVisibility(GONE);
+            return;
+        }
+
+        fastScrollerLayout.setVisibility(VISIBLE);
+        int trackH = fastScrollerLayout.getHeight();
+        int thumbH = fastScrollerThumb.getHeight();
+        if (trackH <= thumbH) {
+            return;
+        }
+
+        float progress;
+        if (maxScroll > 0) {
+            int scrollY = mDocView != null ? mDocView.getScrollY() : 0;
+            progress = Math.max(0f, Math.min(1f, (float) scrollY / (float) maxScroll));
+        } else if (totalPages > 1) {
+            int curPage = mDocView != null ? mDocView.getMostVisiblePage() : pageNumber;
+            progress = Math.max(0f, Math.min(1f, (float) curPage / (float) (totalPages - 1)));
+        } else {
+            progress = 0f;
+        }
+
+        float targetY = progress * (trackH - thumbH);
+        fastScrollerThumb.setTranslationY(targetY);
+
+        fastScrollerThumb.animate().cancel();
+        fastScrollerThumb.setAlpha(1.0f);
+        fastScrollerHandler.removeCallbacks(hideFastScrollerRunnable);
+        fastScrollerHandler.postDelayed(hideFastScrollerRunnable, 1500L);
     }
 
     public void setEnableBottomBtn(boolean enable) {
@@ -2180,6 +3292,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         if (var1 != null) {
             if (var1 == this.btnClearSearchText) {
                 NUIDocView.this.edtSearchTextInput.setText("");
+                NUIDocView.this.clearSearchResultHighlight();
                 onSelectionChanged();
                 hidePages();
                 layoutNow();
@@ -2242,6 +3355,9 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                         bottomToolBar.setClickable(false);
                         bottomToolBar.setFocusable(false);
                         NUIDocView.this.setEnableBottomBtn(false);
+                        if (headerContainer != null) headerContainer.setVisibility(VISIBLE);
+                        if (bottomContainer != null) bottomContainer.setVisibility(VISIBLE);
+                        isFullScreen = true;
                         bottomToolBarEdit.setVisibility(VISIBLE);
                         toolbarSearchContainer.setVisibility(GONE);
                         toolbarContainer.setVisibility(GONE);
@@ -2286,19 +3402,31 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             }
             if (var1 == this.tvCancelSearch) {
                 if (this.btnSearchTab != null) this.btnSearchTab.setSelected(false);
-                this.activity().runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        NUIDocView.this.h();
-
-                        NUIDocView.this.toolbarContainer.setVisibility(VISIBLE);
-                        NUIDocView.this.toolbarSearchContainer.setVisibility(GONE);
-                        NUIDocView.this.searchBackForwardContainer.setVisibility(GONE);
-                        NUIDocView.this.undoForwardContainer.setVisibility(VISIBLE);
-                    }
-                });
+                SODoc doc = this.getDoc();
+                if (doc != null && doc.p()) {
+                    doc.cancelSearch();
+                }
+                this.v();
+                this.clearSearchResultHighlight();
+                final Activity act = this.activity();
+                if (act != null) {
+                    act.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            NUIDocView.this.h();
+                            if (NUIDocView.this.edtSearchTextInput != null) {
+                                NUIDocView.this.edtSearchTextInput.setText("");
+                            }
+                            NUIDocView.this.toolbarContainer.setVisibility(VISIBLE);
+                            NUIDocView.this.toolbarSearchContainer.setVisibility(GONE);
+                            NUIDocView.this.searchBackForwardContainer.setVisibility(GONE);
+                            NUIDocView.this.undoForwardContainer.setVisibility(VISIBLE);
+                        }
+                    });
+                }
             }
             if (var1 == this.btnCloseEdit) {
+                setEditingSelection(false);
                 if (this.btnEditTab != null) this.btnEditTab.setSelected(false);
                 activity().runOnUiThread(new Runnable() {
                     @Override
@@ -2311,11 +3439,15 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                         NUIDocView.this.setEnableBottomBtn(true);
                         toolbarSearchContainer.setVisibility(GONE);
                         toolbarEditContainer.setVisibility(GONE);
+                        clearActiveSelection(true);
+                        layoutNow();
                     }
                 });
             }
             if (var1 == this.btnSaveEdit) {
                 this.onSaveButton();
+                setEditingSelection(false);
+                clearActiveSelection(true);
             }
 
             if (var1 == this.btnSave) {
@@ -2497,6 +3629,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                                 NUIDocView.this.mSOFileState.setHasChanges(false);
                                 if (var1 == 0) {
                                     NUIDocView.this.mSOFileState.setHasChanges(false);
+                                    NUIDocView.this.setDocSaved(true);
                                     NUIDocView.this.mIsSaving = true;
                                 }
 
@@ -2587,6 +3720,10 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         this.findViewById(R.id.header).setVisibility(GONE);
         this.findViewById(R.id.bottom_container).setVisibility(GONE);
         this.findViewById(R.id.shadow_bottom).setVisibility(GONE);
+        View banner = this.findViewById(R.id.banner_ad_container);
+        if (banner != null) {
+            banner.setVisibility(GONE);
+        }
 
         this.hidePages();
         this.layoutNow();
@@ -2597,6 +3734,10 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         this.findViewById(R.id.header).setVisibility(VISIBLE);
         this.findViewById(R.id.bottom_container).setVisibility(VISIBLE);
         this.findViewById(R.id.shadow_bottom).setVisibility(VISIBLE);
+        View banner = this.findViewById(R.id.banner_ad_container);
+        if (banner != null) {
+            banner.setVisibility(VISIBLE);
+        }
         this.hidePages();
         this.layoutNow();
     }
@@ -2722,9 +3863,16 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     protected void onOrientationChange() {
-        this.mDocView.onOrientationChange();
-        if (this.usePagesView()) {
+        if (this.btnRotateTab != null) {
+            this.btnRotateTab.setSelected(false);
+        }
+        if (this.mDocView != null) {
+            this.mDocView.onOrientationChange();
+            this.mDocView.layoutNow();
+        }
+        if (this.usePagesView() && this.mDocListPageViews != null) {
             this.mDocListPageViews.onOrientationChange();
+            this.mDocListPageViews.layoutNow();
         }
 
         if (!this.isFullScreen()) {
@@ -2732,6 +3880,17 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         }
 
         this.onDeviceSizeChange();
+        this.updateFastScrollerPosition();
+        this.post(new Runnable() {
+            @Override
+            public void run() {
+                if (NUIDocView.this.mDocView != null) {
+                    NUIDocView.this.mDocView.layoutNow();
+                    NUIDocView.this.triggerRender();
+                    NUIDocView.this.updateFastScrollerPosition();
+                }
+            }
+        });
     }
 
     protected void onPageLoaded(int var1) {
@@ -2742,8 +3901,10 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         var7 = var2 == 0;
 
         this.mPageCount = var1;
-        if (var7) {
+        if (this.m == null) {
             this.k();
+        }
+        if (var7) {
             this.updateUIAppearance();
         }
 
@@ -2792,7 +3953,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                 }
             }, 1000L);
         }
-
+        this.updateFastScrollerPosition();
     }
 
     public void onPasteButton() {
@@ -2924,6 +4085,11 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     protected void onSearch() {
+        this.mCurrentSearchPage = -1;
+        this.mCurrentSearchRect = null;
+        this.mSearchDirection = 0;
+        this.mIsSearching = false;
+        this.stopSearchTimeout();
         this.searchBackForwardContainer.setVisibility(VISIBLE);
         this.undoForwardContainer.setVisibility(GONE);
         this.toolbarContainer.setVisibility(GONE);
@@ -2934,29 +4100,43 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     public void onSearchNext() {
+        if (this.mIsSearching) {
+            return;
+        }
+        if (this.mNoMoreFoundDialog != null && this.mNoMoreFoundDialog.isShowing()) {
+            return;
+        }
         SODoc var2 = this.getDoc();
         if (var2 != null) {
+            this.mSearchDirection = 1;
+            this.mIsSearching = true;
+            this.startSearchTimeout();
             if (var2.p()) {
-                return;
+                var2.cancelSearch();
             }
-
             var2.d(false);
             this.searchText();
         }
-
     }
 
     public void onSearchPrevious() {
+        if (this.mIsSearching) {
+            return;
+        }
+        if (this.mNoMoreFoundDialog != null && this.mNoMoreFoundDialog.isShowing()) {
+            return;
+        }
         SODoc var2 = this.getDoc();
         if (var2 != null) {
+            this.mSearchDirection = -1;
+            this.mIsSearching = true;
+            this.startSearchTimeout();
             if (var2.p()) {
-                return;
+                var2.cancelSearch();
             }
-
             var2.d(true);
             this.searchText();
         }
-
     }
 
     public void onSelectionChanged() {
@@ -3201,13 +4381,8 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             }
         }
         if (this.btnPrint != null) {
-            this.btnPrint.setVisibility(GONE);
-
-            // if (!this.mConfigOptions.m() && !this.mConfigOptions.n()) {
-            // this.btnPrint.setVisibility(GONE);
-            // } else {
-            // this.btnPrint.setVisibility(VISIBLE);
-            // }
+            // Show the print button so users can invoke the system print dialog.
+            this.btnPrint.setVisibility(VISIBLE);
         }
         if (!this.mConfigOptions.c()) {
             if (this.btnUndo != null) {
@@ -3246,6 +4421,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         this.pageNumber = var1;
         this.setPageNumberText();
         this.mSession.getFileState().setPageNumber(this.pageNumber);
+        this.updateFastScrollerPosition();
     }
 
     public void setIsComposing(boolean var1) {
@@ -3256,6 +4432,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         this.mPageCount = var1;
         this.mAdapter.setCount(var1);
         this.g();
+        this.updateFastScrollerPosition();
     }
 
     protected void setPageNumberText() {
@@ -3273,9 +4450,8 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     public void setSearchStart() {
         SODoc doc = getDoc();
         if (doc != null && this.mDocView != null) {
-            int page = this.mDocView.getMostVisiblePage();
-            android.util.Log.d("SEARCH_DEBUG", "setSearchStart() resetting to page: " + page);
-            doc.a(page, 0.0F, 0.0F);
+            android.util.Log.d("SEARCH_DEBUG", "setSearchStart() resetting to page: 0");
+            doc.a(0, 0.0F, 0.0F);
         }
     }
 
@@ -3309,6 +4485,13 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     public void showUI(boolean var1) {
+        if (isEditingActive()) {
+            if (this.toolbarEditContainer != null) this.toolbarEditContainer.setVisibility(VISIBLE);
+            if (this.bottomToolBarEdit != null) this.bottomToolBarEdit.setVisibility(VISIBLE);
+            if (this.headerContainer != null) this.headerContainer.setVisibility(VISIBLE);
+            if (this.bottomContainer != null) this.bottomContainer.setVisibility(VISIBLE);
+            return;
+        }
 
         label46: {
             // label45:

@@ -3,7 +3,9 @@ package com.arkay.gkinhindi.ui.activities;
 import static com.arkay.gkinhindi.Constants.EXTRA_FILE_TYPE;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -13,6 +15,8 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.Toolbar;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
@@ -35,6 +39,7 @@ import com.arkay.gkinhindi.ui.customviews.EmptyStateRecyclerView;
 import com.arkay.gkinhindi.utils.AdsUtils;
 import com.arkay.gkinhindi.utils.Utils;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -49,6 +54,7 @@ public class DocumentListActivity extends ActivityBase implements DocClickListen
     private ArrayList<DocumentModel> documentList;
     private android.widget.ImageView ivBack;
     private android.widget.TextView tvToolbarName;
+    private AppCompatButton btnAddFiles;
     private String selectedFileType;
     private int fileType;
     private final Executor executor = Executors.newSingleThreadExecutor();
@@ -85,18 +91,64 @@ public class DocumentListActivity extends ActivityBase implements DocClickListen
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (selectedFileType != null) {
+            loadDocuments(selectedFileType);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == Constants.REQUEST_CODE_FILE_PICKER && resultCode == RESULT_OK && data != null) {
+            executor.execute(() -> {
+                ArrayList<Uri> uris = new ArrayList<>();
+                if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                        Uri uri = data.getClipData().getItemAt(i).getUri();
+                        if (uri != null) uris.add(uri);
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+
+                File firstOpenedFile = null;
+                for (Uri uri : uris) {
+                    File file = Utils.copyUriToLocalFile(DocumentListActivity.this, uri);
+                    if (file != null && file.exists() && file.length() > 0) {
+                        if (firstOpenedFile == null) {
+                            firstOpenedFile = file;
+                        }
+                    }
+                }
+
+                if (firstOpenedFile != null) {
+                    final File toOpen = firstOpenedFile;
+                    runOnUiThread(() -> Utils.openFile(DocumentListActivity.this, toOpen));
+                }
+            });
+        }
+    }
+
     private void loadDocuments(String fileType) {
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                documentList = Utils.countFile(DocumentListActivity.this, fileType);
+                documentList = Utils.getUserDocuments(DocumentListActivity.this, fileType);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         documentListAdapter = new FileListAdapter(DocumentListActivity.this, documentList,
                                 DocumentListActivity.this);
                         documentRecyclerView.setAdapter(documentListAdapter);
-                        documentRecyclerView.setVisibility(View.VISIBLE);
+                        boolean hasData = documentList != null && !documentList.isEmpty();
+                        documentRecyclerView.setVisibility(hasData ? View.VISIBLE : View.GONE);
+                        View emptyLayout = findViewById(R.id.empty_layout);
+                        if (emptyLayout != null) {
+                            emptyLayout.setVisibility(hasData ? View.GONE : View.VISIBLE);
+                        }
                         loadingAnimationView.setVisibility(View.GONE);
                     }
                 });
@@ -121,6 +173,17 @@ public class DocumentListActivity extends ActivityBase implements DocClickListen
         tvToolbarName = findViewById(R.id.tv_name);
 
         ivBack.setOnClickListener(v -> finish());
+
+        btnAddFiles = findViewById(R.id.btn_add_files);
+        if (btnAddFiles != null) {
+            boolean isRecentOrFavorite = (fileType == Constants.FILE_TYPE_RECENT || fileType == Constants.FILE_TYPE_FAVORITE);
+            if (isRecentOrFavorite) {
+                btnAddFiles.setVisibility(View.GONE);
+            } else {
+                btnAddFiles.setVisibility(View.VISIBLE);
+                btnAddFiles.setOnClickListener(v -> Utils.chooseFileManager(DocumentListActivity.this, fileType));
+            }
+        }
 
         documentRecyclerView.setHasFixedSize(true);
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
@@ -229,6 +292,13 @@ public class DocumentListActivity extends ActivityBase implements DocClickListen
 
     @Override
     public void onDocClick(DocumentModel document) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (document == null || document.getFileUri_DocModel() == null || document.getFileUri_DocModel().trim().isEmpty()) {
+            Toast.makeText(this, "Document not found or path is invalid.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Utils.openFile(this, document);
     }
 

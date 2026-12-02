@@ -6,34 +6,35 @@
     tools:background="@color/app_background"
     tools:paddingBottom="20dp"
     tools:paddingTop="20dp"
+    android:gravity="center"
     tools:parentTag="android.widget.RelativeLayout">
 
     <ImageView
         android:id="@+id/srl_classics_arrow"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_centerVertical="true"
-        android:layout_marginEnd="20dp"
-        android:layout_toStartOf="@+id/srl_classics_center"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_centerInParent="true"
+        android:src="@drawable/ic_circular_arrow"
         android:contentDescription="@android:string/untitled" />
 
     <ImageView
         android:id="@+id/srl_classics_progress"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_centerVertical="true"
-        android:layout_marginEnd="20dp"
-        android:layout_toStartOf="@+id/srl_classics_center"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_centerInParent="true"
+        android:src="@drawable/ic_circular_arrow"
         android:contentDescription="@android:string/untitled"
         tools:src="@android:drawable/stat_notify_sync"
         tools:tint="@color/colorSolidText" />
 
+    <!--
     <LinearLayout
         android:id="@+id/srl_classics_center"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:gravity="center_horizontal"
+        android:visibility="gone"
         android:orientation="vertical">
 
         <TextView
@@ -43,6 +44,7 @@
             android:fontFamily="@font/inter_medium"
             android:maxLines="1"
             android:text="@string/header_pulling"
+            android:visibility="gone"
             android:textColor="@color/colorSolidText"
             android:textSize="15sp" />
 
@@ -53,8 +55,10 @@
             android:fontFamily="@font/inter_regular"
             android:maxLines="1"
             android:text="@string/header_update"
+            android:visibility="gone"
             android:textColor="@color/colorSolidText"
             android:textSize="12sp" />
     </LinearLayout>
+    -->
 
 </merge>

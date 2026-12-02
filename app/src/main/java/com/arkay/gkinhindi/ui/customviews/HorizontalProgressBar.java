@@ -3,104 +3,219 @@ package com.arkay.gkinhindi.ui.customviews;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.arkay.gkinhindi.R;
 
-
 public class HorizontalProgressBar extends View {
 
-    public int f32689 = 100;
-    public int f32690 = 0;
-    public int f32692;
-    public Paint f32695;
-    public int f32693;
-    public boolean f32691 = false;
-    public Path f32696 = new Path();
-    public RectF f32694 = new RectF();
+    private static final int DEFAULT_BACKGROUND_COLOR = 1683075321;
+    private static final int DEFAULT_PROGRESS_COLOR = -12942662;
 
-    public HorizontalProgressBar(Context context, AttributeSet attributeSet) {
-        super(context, attributeSet);
+    private int max = 100;
+    private int progress = 0;
+    private int backgroundColor;
+    private int progressColor;
+    private boolean useRoundRect = false;
+
+    private int[] progressColors = null;
+    private LinearGradient gradientShader = null;
+
+    private final Paint paint;
+    private final Path clipPath = new Path();
+    private final RectF rectF = new RectF();
+
+    public HorizontalProgressBar(Context context) {
+        this(context, null);
+    }
+
+    public HorizontalProgressBar(Context context, @Nullable AttributeSet attributeSet) {
+        this(context, attributeSet, 0);
+    }
+
+    public HorizontalProgressBar(Context context, @Nullable AttributeSet attributeSet, int defStyleAttr) {
+        super(context, attributeSet, defStyleAttr);
         if (attributeSet != null) {
-            TypedArray obtainStyledAttributes = context.obtainStyledAttributes(attributeSet, new int[]{R.attr.hpb_colorBackground, R.attr.hpb_colorProgress, R.attr.hpb_progress, R.attr.hpb_useRoundRect}, 0, 0);
+            TypedArray a = context.obtainStyledAttributes(attributeSet, R.styleable.HorizontalProgressBar, defStyleAttr, 0);
             try {
-                this.f32692 = obtainStyledAttributes.getColor(0, 1683075321);
-                this.f32693 = obtainStyledAttributes.getColor(1, -12942662);
-                this.f32690 = obtainStyledAttributes.getInt(2, 0);
-                this.f32691 = obtainStyledAttributes.getBoolean(3, false);
+                this.backgroundColor = a.getColor(R.styleable.HorizontalProgressBar_hpb_colorBackground, DEFAULT_BACKGROUND_COLOR);
+                this.progressColor = a.getColor(R.styleable.HorizontalProgressBar_hpb_colorProgress, DEFAULT_PROGRESS_COLOR);
+                this.progress = a.getInt(R.styleable.HorizontalProgressBar_hpb_progress, 0);
+                this.useRoundRect = a.getBoolean(R.styleable.HorizontalProgressBar_hpb_useRoundRect, false);
+
+                int startColor = a.getColor(R.styleable.HorizontalProgressBar_hpb_colorProgressStart, 0);
+                int endColor = a.getColor(R.styleable.HorizontalProgressBar_hpb_colorProgressEnd, 0);
+                if (startColor != 0 && endColor != 0) {
+                    this.progressColors = new int[]{startColor, endColor};
+                }
             } finally {
-                obtainStyledAttributes.recycle();
+                a.recycle();
             }
         } else {
-            this.f32692 = 1683075321;
-            this.f32693 = -12942662;
+            this.backgroundColor = DEFAULT_BACKGROUND_COLOR;
+            this.progressColor = DEFAULT_PROGRESS_COLOR;
         }
-        Paint paint = new Paint(1);
-        this.f32695 = paint;
+
+        paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStyle(Paint.Style.FILL);
     }
 
-    public int getProgress() {
-        return this.f32690;
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        updateShader();
     }
 
+    private void updateShader() {
+        int width = getWidth();
+        if (width > 0 && progressColors != null && progressColors.length > 1) {
+            gradientShader = new LinearGradient(
+                    0.0f, 0.0f, (float) width, 0.0f,
+                    progressColors,
+                    null,
+                    Shader.TileMode.CLAMP
+            );
+        } else {
+            gradientShader = null;
+        }
+    }
+
+    @Override
     public void onDraw(@NonNull Canvas canvas) {
+        super.onDraw(canvas);
         int width = getWidth();
         int height = getHeight();
-        float f = (float) width;
-        int i = (int) ((((float) this.f32690) / ((float) this.f32689)) * f);
-        if (this.f32691) {
-            this.f32695.setColor(this.f32692);
-            RectF rectF = this.f32694;
-            rectF.left = 0.0f;
-            rectF.top = 0.0f;
-            rectF.right = f;
-            float f2 = (float) height;
-            rectF.bottom = f2;
-            float f3 = (float) (height / 2);
-            canvas.drawRoundRect(rectF, f3, f3, this.f32695);
-            this.f32696.addRect(0.0f, 0.0f, (float) i, f2, Path.Direction.CW);
-            canvas.clipPath(this.f32696);
-            this.f32695.setColor(this.f32693);
-            canvas.drawRoundRect(this.f32694, f3, f3, this.f32695);
-            return;
+        if (width <= 0 || height <= 0) return;
+
+        float totalWidth = (float) width;
+        float progressWidth = (((float) this.progress) / ((float) this.max)) * totalWidth;
+        float barHeight = (float) height;
+
+        // 1. Draw Background
+        paint.setShader(null);
+        paint.setColor(this.backgroundColor);
+
+        if (this.useRoundRect) {
+            float cornerRadius = barHeight / 2.0f;
+            rectF.set(0.0f, 0.0f, totalWidth, barHeight);
+            canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, paint);
+
+            // 2. Draw Progress
+            if (progressWidth > 0) {
+                clipPath.reset();
+                clipPath.addRect(0.0f, 0.0f, progressWidth, barHeight, Path.Direction.CW);
+                canvas.save();
+                canvas.clipPath(clipPath);
+
+                if (gradientShader != null) {
+                    paint.setShader(gradientShader);
+                } else {
+                    paint.setColor(this.progressColor);
+                }
+                canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, paint);
+                canvas.restore();
+            }
+        } else {
+            canvas.drawRect(0.0f, 0.0f, totalWidth, barHeight, paint);
+
+            // 2. Draw Progress
+            if (progressWidth > 0) {
+                if (gradientShader != null) {
+                    paint.setShader(gradientShader);
+                } else {
+                    paint.setColor(this.progressColor);
+                }
+                canvas.drawRect(0.0f, 0.0f, progressWidth, barHeight, paint);
+            }
         }
-        this.f32695.setColor(this.f32692);
-        float f4 = (float) height;
-        canvas.drawRect(0.0f, 0.0f, f, f4, this.f32695);
-        this.f32695.setColor(this.f32693);
-        canvas.drawRect(0.0f, 0.0f, (((float) this.f32690) / ((float) this.f32689)) * f, f4, this.f32695);
+        paint.setShader(null);
+    }
+
+    /**
+     * Sets multiple colors to create a horizontal gradient across the progress bar.
+     * Can accept 2, 3, or more colors.
+     * Example:
+     * progressBar.setProgressColors(Color.parseColor("#009630"), Color.parseColor("#00E676"));
+     *
+     * @param colors Array or varargs of color ints
+     */
+    public void setProgressColors(int... colors) {
+        if (colors != null && colors.length > 1) {
+            this.progressColors = colors;
+        } else if (colors != null && colors.length == 1) {
+            this.progressColor = colors[0];
+            this.progressColors = null;
+        } else {
+            this.progressColors = null;
+        }
+        updateShader();
+        invalidate();
+    }
+
+    /**
+     * Sets a two-color gradient across the progress bar.
+     *
+     * @param startColor Start color int (left side)
+     * @param endColor   End color int (right side)
+     */
+    public void setProgressGradient(int startColor, int endColor) {
+        setProgressColors(startColor, endColor);
     }
 
     public void setForegroundColor(int i) {
-        this.f32693 = i;
+        this.progressColor = i;
+        this.progressColors = null;
+        this.gradientShader = null;
+        invalidate();
     }
 
+    public void setProgressColor(int i) {
+        setForegroundColor(i);
+    }
+
+    @Override
     public void setBackgroundColor(int i) {
-        this.f32692 = i;
+        this.backgroundColor = i;
+        invalidate();
+    }
+
+    public int getProgress() {
+        return this.progress;
     }
 
     public void setProgress(int i) {
-        if (this.f32690 != i) {
-            this.f32690 = Math.min(Math.max(0, i), this.f32689);
+        int clamped = Math.min(Math.max(0, i), this.max);
+        if (this.progress != clamped) {
+            this.progress = clamped;
             invalidate();
         }
     }
 
+    public int getMax() {
+        return this.max;
+    }
+
     public void setMax(int i) {
-        if (this.f32689 != i) {
-            this.f32689 = Math.max(1, i);
+        int validMax = Math.max(1, i);
+        if (this.max != validMax) {
+            this.max = validMax;
             invalidate();
         }
     }
 
     public void setUseRoundRect(boolean z) {
-        this.f32691 = z;
+        if (this.useRoundRect != z) {
+            this.useRoundRect = z;
+            invalidate();
+        }
     }
 }

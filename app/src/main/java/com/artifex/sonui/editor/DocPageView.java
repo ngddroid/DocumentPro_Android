@@ -11,6 +11,8 @@ import android.graphics.Paint.Style;
 import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.PointF;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.supportv1.v4.content.ContextCompat;
@@ -18,6 +20,12 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup.LayoutParams;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 import androidx.annotation.NonNull;
 
@@ -74,6 +82,11 @@ public class DocPageView extends View implements SOPageListener, AnimatableView 
     private final Paint x;
     private final Paint y;
     private final Paint z;
+    private Paint mSearchAllPaint;
+    private Paint mSearchCurrentPaint;
+    private Paint mSearchCurrentStrokePaint;
+    private Paint mSelectionHighlightPaint;
+    public static final String TEXT_SELECTION_COLOR = "#4D2196F3";
 
     public DocPageView(Context var1, SODoc var2) {
         super(var1);
@@ -503,6 +516,8 @@ public class DocPageView extends View implements SOPageListener, AnimatableView 
                                 }
 
                                 var1.drawBitmap(var7.a(), this.v, this.w, this.u);
+                                this.drawSearchHighlights(var1);
+                                this.drawTextSelectionHighlight(var1);
                                 this.A.set(0, 0, this.getWidth(), this.getHeight());
                                 Paint var8;
                                 if (this.B) {
@@ -532,10 +547,411 @@ public class DocPageView extends View implements SOPageListener, AnimatableView 
                         }
 
                         var1.drawBitmap(this.D, var3, var6, this.u);
+                        this.drawSearchHighlights(var1);
+                        this.drawTextSelectionHighlight(var1);
                     }
                 }
             }
         }
+    }
+
+    private void drawSearchHighlights(Canvas canvas) {
+        NUIDocView nui = NUIDocView.currentNUIDocView();
+        if (nui == null) {
+            return;
+        }
+        int pageNum = this.getPageNumber();
+        List<RectF> rects = nui.getSearchResultRectsForPage(pageNum);
+        RectF currentSearchRect = nui.getCurrentSearchRect();
+        int currentSearchPage = nui.getCurrentSearchPage();
+
+        if ((rects == null || rects.isEmpty()) && (pageNum != currentSearchPage || currentSearchRect == null)) {
+            return;
+        }
+
+        if (this.mSearchAllPaint == null) {
+            this.mSearchAllPaint = new Paint();
+            this.mSearchAllPaint.setStyle(Style.FILL);
+            this.mSearchAllPaint.setColor(Color.parseColor(NUIDocView.SEARCH_COLOR_ALL));
+            this.mSearchAllPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        }
+
+        if (this.mSearchCurrentPaint == null) {
+            this.mSearchCurrentPaint = new Paint();
+            this.mSearchCurrentPaint.setStyle(Style.FILL);
+            this.mSearchCurrentPaint.setColor(Color.parseColor(NUIDocView.SEARCH_COLOR_CURRENT));
+            this.mSearchCurrentPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        }
+
+        if (this.mSearchCurrentStrokePaint == null) {
+            this.mSearchCurrentStrokePaint = new Paint();
+            this.mSearchCurrentStrokePaint.setStyle(Style.STROKE);
+            this.mSearchCurrentStrokePaint.setStrokeWidth((float) Utilities.convertDpToPixel(1.5f));
+            this.mSearchCurrentStrokePaint.setColor(Color.parseColor(NUIDocView.SEARCH_COLOR_CURRENT_STROKE));
+            this.mSearchCurrentStrokePaint.setAntiAlias(true);
+        }
+
+        if (rects != null && !rects.isEmpty()) {
+            for (RectF rectF : rects) {
+                if (rectF == null) continue;
+                boolean isCurrent = (pageNum == currentSearchPage && currentSearchRect != null
+                        && Math.abs(rectF.left - currentSearchRect.left) < 1.0f
+                        && Math.abs(rectF.top - currentSearchRect.top) < 1.0f);
+
+                Rect viewRect = this.pageToView(rectF);
+                if (isCurrent) {
+                    canvas.drawRect(viewRect, this.mSearchCurrentPaint);
+                    Rect strokeRect = new Rect(viewRect.left - 1, viewRect.top - 1, viewRect.right + 1, viewRect.bottom + 1);
+                    canvas.drawRect(strokeRect, this.mSearchCurrentStrokePaint);
+                } else {
+                    canvas.drawRect(viewRect, this.mSearchAllPaint);
+                }
+            }
+        }
+
+        if (pageNum == currentSearchPage && currentSearchRect != null) {
+            boolean alreadyDrawn = false;
+            if (rects != null) {
+                for (RectF rectF : rects) {
+                    if (rectF != null
+                            && Math.abs(rectF.left - currentSearchRect.left) < 1.0f
+                            && Math.abs(rectF.top - currentSearchRect.top) < 1.0f) {
+                        alreadyDrawn = true;
+                        break;
+                    }
+                }
+            }
+            if (!alreadyDrawn) {
+                Rect currentViewRect = this.pageToView(currentSearchRect);
+                canvas.drawRect(currentViewRect, this.mSearchCurrentPaint);
+                Rect strokeRect = new Rect(currentViewRect.left - 1, currentViewRect.top - 1, currentViewRect.right + 1, currentViewRect.bottom + 1);
+                canvas.drawRect(strokeRect, this.mSearchCurrentStrokePaint);
+            }
+        }
+    }
+
+    private static int computeMultiplyColor(int color) {
+        int alpha = Color.alpha(color);
+        if (alpha == 255 || alpha == 0) {
+            return color;
+        }
+        // Alpha-blend onto white background (255, 255, 255) to obtain target RGB tint for PorterDuff.Mode.MULTIPLY
+        int r = (Color.red(color) * alpha + 255 * (255 - alpha)) / 255;
+        int g = (Color.green(color) * alpha + 255 * (255 - alpha)) / 255;
+        int b = (Color.blue(color) * alpha + 255 * (255 - alpha)) / 255;
+        return Color.rgb(r, g, b);
+    }
+
+    protected void drawTextSelectionHighlight(Canvas canvas) {
+        if (this.e || this.mPage == null) {
+            return;
+        }
+
+        SOSelectionLimits limits = this.selectionLimits();
+        if (limits == null || !limits.getIsActive() || limits.getIsCaret()) {
+            return;
+        }
+
+        // Initialize paint with PorterDuff.Mode.MULTIPLY so black text stays crisp and white paper gets tinted
+        if (this.mSelectionHighlightPaint == null) {
+            this.mSelectionHighlightPaint = new Paint();
+            this.mSelectionHighlightPaint.setStyle(Style.FILL);
+            this.mSelectionHighlightPaint.setAntiAlias(true);
+            int multiplyColor = computeMultiplyColor(Color.parseColor(TEXT_SELECTION_COLOR));
+            this.mSelectionHighlightPaint.setColor(multiplyColor);
+            this.mSelectionHighlightPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        }
+
+        // Retrieve selection rectangles in page coordinates
+        List<Rect> viewRects = new ArrayList<>();
+        Rect[] pageRects = null;
+        if (this.mPage instanceof com.artifex.solib.e) {
+            pageRects = ((com.artifex.solib.e) this.mPage).f();
+        }
+
+        if (pageRects != null && pageRects.length > 0) {
+            for (Rect pr : pageRects) {
+                if (pr != null && pr.width() > 0 && pr.height() > 0) {
+                    Rect vr = new Rect();
+                    this.pageToView(pr, vr);
+                    if (vr.width() > 0 && vr.height() > 0) {
+                        viewRects.add(vr);
+                    }
+                }
+            }
+        } else {
+            RectF box = limits.getBox();
+            if (box != null && !box.isEmpty()) {
+                Rect vr = this.pageToView(box);
+                if (vr != null && vr.width() > 0 && vr.height() > 0) {
+                    viewRects.add(vr);
+                }
+            }
+        }
+
+        if (viewRects.isEmpty()) {
+            return;
+        }
+
+        // Merge adjacent character rects on each text line into smooth continuous bars
+        List<RectF> mergedBars = mergeSelectionRects(viewRects);
+        if (mergedBars.isEmpty()) {
+            return;
+        }
+
+        Rect visibleBounds = new Rect();
+        if (!this.getLocalVisibleRect(visibleBounds)) {
+            return;
+        }
+
+        // Clip strictly to visible page bounds
+        canvas.save();
+        canvas.clipRect(visibleBounds);
+
+        float hPad = (float) Utilities.convertDpToPixel(1.5f);
+        float vPad = (float) Utilities.convertDpToPixel(0.5f);
+        float cornerRadius = (float) Utilities.convertDpToPixel(2.0f);
+        float viewWidth = (float) this.getWidth();
+        float viewHeight = (float) this.getHeight();
+
+        for (RectF bar : mergedBars) {
+            // Apply slight padding while bounding to page view dimensions
+            RectF padded = new RectF(
+                    Math.max(0f, bar.left - hPad),
+                    Math.max(0f, bar.top - vPad),
+                    Math.min(viewWidth, bar.right + hPad),
+                    Math.min(viewHeight, bar.bottom + vPad)
+            );
+            if (padded.width() > 0 && padded.height() > 0) {
+                canvas.drawRoundRect(padded, cornerRadius, cornerRadius, this.mSelectionHighlightPaint);
+            }
+        }
+
+        canvas.restore();
+    }
+
+    private List<RectF> mergeSelectionRects(List<Rect> rects) {
+        if (rects == null || rects.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 1. Sort primarily by top, secondarily by left
+        List<Rect> sorted = new ArrayList<>(rects);
+        Collections.sort(sorted, new Comparator<Rect>() {
+            @Override
+            public int compare(Rect r1, Rect r2) {
+                int minHeight = Math.min(r1.height(), r2.height());
+                int lineThreshold = Math.max(3, minHeight / 2);
+                if (Math.abs(r1.top - r2.top) > lineThreshold) {
+                    return Integer.compare(r1.top, r2.top);
+                }
+                return Integer.compare(r1.left, r2.left);
+            }
+        });
+
+        // 2. Group rects into lines
+        List<List<Rect>> lines = new ArrayList<>();
+        List<Rect> currentLine = new ArrayList<>();
+        int lineTop = -1;
+        int lineBottom = -1;
+
+        for (Rect r : sorted) {
+            if (currentLine.isEmpty()) {
+                currentLine.add(r);
+                lineTop = r.top;
+                lineBottom = r.bottom;
+            } else {
+                int rHeight = r.height();
+                int currentLineH = lineBottom - lineTop;
+                int minH = Math.min(rHeight, currentLineH);
+                int verticalOverlap = Math.min(lineBottom, r.bottom) - Math.max(lineTop, r.top);
+
+                boolean sameLine = (verticalOverlap > minH * 0.4f) || (Math.abs(r.top - lineTop) <= Math.max(4, (int) (minH * 0.35f)));
+                if (sameLine) {
+                    currentLine.add(r);
+                    lineTop = Math.min(lineTop, r.top);
+                    lineBottom = Math.max(lineBottom, r.bottom);
+                } else {
+                    lines.add(currentLine);
+                    currentLine = new ArrayList<>();
+                    currentLine.add(r);
+                    lineTop = r.top;
+                    lineBottom = r.bottom;
+                }
+            }
+        }
+        if (!currentLine.isEmpty()) {
+            lines.add(currentLine);
+        }
+
+        // 3. Merge adjacent rects along each line into continuous bars
+        List<RectF> mergedBars = new ArrayList<>();
+        for (List<Rect> lineRects : lines) {
+            Collections.sort(lineRects, new Comparator<Rect>() {
+                @Override
+                public int compare(Rect r1, Rect r2) {
+                    return Integer.compare(r1.left, r2.left);
+                }
+            });
+
+            RectF currentBar = null;
+            for (Rect r : lineRects) {
+                if (currentBar == null) {
+                    currentBar = new RectF(r);
+                } else {
+                    float lineHeight = currentBar.height();
+                    float maxGap = Math.max(Utilities.convertDpToPixel(10f), lineHeight * 0.85f);
+                    if (r.left <= currentBar.right + maxGap) {
+                        currentBar.right = Math.max(currentBar.right, (float) r.right);
+                        currentBar.top = Math.min(currentBar.top, (float) r.top);
+                        currentBar.bottom = Math.max(currentBar.bottom, (float) r.bottom);
+                    } else {
+                        mergedBars.add(currentBar);
+                        currentBar = new RectF(r);
+                    }
+                }
+            }
+            if (currentBar != null) {
+                mergedBars.add(currentBar);
+            }
+        }
+
+        return mergedBars;
+    }
+
+    /**
+     * Extracts selected text from this page.
+     * Uses MuPDF Fitz StructuredText for PDF documents with character quad matching
+     * and fallback to base SODoc extraction.
+     * Returns empty string if no selectable text layer exists (e.g. scanned image).
+     */
+    public String getSelectedText() {
+        if (this.e || this.mPage == null) {
+            return "";
+        }
+
+        SOSelectionLimits limits = this.selectionLimits();
+        if (limits == null || !limits.getIsActive() || limits.getIsCaret()) {
+            return "";
+        }
+
+        // 1. Try MuPDF Fitz text extraction if mPage is com.artifex.solib.e
+        if (this.mPage instanceof com.artifex.solib.e) {
+            try {
+                com.artifex.mupdf.fitz.Page fitzPage = null;
+                Point ptStart = null;
+                Point ptEnd = null;
+
+                try {
+                    Field bField = com.artifex.solib.e.class.getDeclaredField("b");
+                    bField.setAccessible(true);
+                    fitzPage = (com.artifex.mupdf.fitz.Page) bField.get(this.mPage);
+                } catch (Throwable ignored) {}
+
+                try {
+                    Field nField = com.artifex.solib.e.class.getDeclaredField("n");
+                    nField.setAccessible(true);
+                    ptStart = (Point) nField.get(this.mPage);
+                } catch (Throwable ignored) {}
+
+                try {
+                    Field oField = com.artifex.solib.e.class.getDeclaredField("o");
+                    oField.setAccessible(true);
+                    ptEnd = (Point) oField.get(this.mPage);
+                } catch (Throwable ignored) {}
+
+                if (fitzPage == null && this.b instanceof com.artifex.solib.c) {
+                    com.artifex.mupdf.fitz.Document fitzDoc = ((com.artifex.solib.c) this.b).e();
+                    if (fitzDoc != null) {
+                        fitzPage = fitzDoc.loadPage(this.getPageNumber());
+                    }
+                }
+
+                if (fitzPage != null) {
+                    com.artifex.mupdf.fitz.StructuredText st = fitzPage.toStructuredText();
+                    if (st != null) {
+                        // Strategy A: copy between selection points
+                        PointF s = limits.getStart();
+                        PointF e = limits.getEnd();
+                        float p0x = ptStart != null ? ptStart.x : (s != null ? s.x : 0);
+                        float p0y = ptStart != null ? ptStart.y : (s != null ? s.y : 0);
+                        float p1x = ptEnd != null ? ptEnd.x : (e != null ? e.x : 0);
+                        float p1y = ptEnd != null ? ptEnd.y : (e != null ? e.y : 0);
+
+                        com.artifex.mupdf.fitz.Point p0 = new com.artifex.mupdf.fitz.Point(p0x, p0y);
+                        com.artifex.mupdf.fitz.Point p1 = new com.artifex.mupdf.fitz.Point(p1x, p1y);
+
+                        String text = null;
+                        try {
+                            text = st.copy(p0, p1);
+                            if (text == null || text.trim().isEmpty()) {
+                                text = st.copy(p1, p0);
+                            }
+                        } catch (Throwable ignored) {}
+
+                        if (text != null && !text.trim().isEmpty()) {
+                            return text.trim();
+                        }
+
+                        // Strategy B: Scan character bounding quads against selection rectangles
+                        Rect[] selRects = ((com.artifex.solib.e) this.mPage).f();
+                        if (selRects != null && selRects.length > 0) {
+                            StringBuilder sb = new StringBuilder();
+                            com.artifex.mupdf.fitz.StructuredText.TextBlock[] blocks = st.getBlocks();
+                            if (blocks != null) {
+                                for (com.artifex.mupdf.fitz.StructuredText.TextBlock block : blocks) {
+                                    if (block == null || block.lines == null) continue;
+                                    for (com.artifex.mupdf.fitz.StructuredText.TextLine line : block.lines) {
+                                        if (line == null || line.chars == null) continue;
+                                        boolean hasCharInLine = false;
+                                        for (com.artifex.mupdf.fitz.StructuredText.TextChar ch : line.chars) {
+                                            if (ch == null || ch.quad == null) continue;
+                                            com.artifex.mupdf.fitz.Rect qr = ch.quad.toRect();
+                                            float cx = (qr.x0 + qr.x1) / 2f;
+                                            float cy = (qr.y0 + qr.y1) / 2f;
+
+                                            for (Rect sr : selRects) {
+                                                if (sr != null && cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) {
+                                                    sb.appendCodePoint(ch.c);
+                                                    hasCharInLine = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        if (hasCharInLine) {
+                                            sb.append('\n');
+                                        }
+                                    }
+                                }
+                            }
+                            String scanned = sb.toString().trim();
+                            if (!scanned.isEmpty()) {
+                                return scanned;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.e("PDFSelection", "Error extracting text via Fitz: " + t.getMessage(), t);
+            }
+        }
+
+        // 2. Fallback to base SODoc text extraction
+        if (this.b != null) {
+            try {
+                String text = this.b.getSelectionAsText();
+                if (text != null && !text.trim().isEmpty()) {
+                    return text.trim();
+                }
+                this.b.selectionCopyToClip();
+                text = this.b.getClipboardAsText();
+                if (text != null && !text.trim().isEmpty()) {
+                    return text.trim();
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        return "";
     }
 
     public void onFullscreen(boolean var1) {

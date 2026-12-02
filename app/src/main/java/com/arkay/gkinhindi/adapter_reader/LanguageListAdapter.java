@@ -8,12 +8,12 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.arkay.gkinhindi.Constants;
-import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.PreferenceUtils;
+import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.clickListener.LanguageClickListener;
 import com.arkay.gkinhindi.model_reader.LanguageModel;
 
@@ -26,14 +26,11 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
     private int selectedItem_LanguageList;
     private final ArrayList<LanguageModel> languages_LanguageList;
 
-    public LanguageListAdapter(Context mContext,
-                               LanguageClickListener mListener) {
+    public LanguageListAdapter(Context mContext, LanguageClickListener mListener) {
         this.mContext_LanguageList = mContext;
-        this.languages_LanguageList =
-                Constants.createArrayLanguage();
-        this.selectedItem_LanguageList =
-                PreferenceUtils.getInstance(mContext)
-                        .getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
+        this.languages_LanguageList = Constants.createArrayLanguage();
+        this.selectedItem_LanguageList = PreferenceUtils.getInstance(mContext)
+                .getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
         this.listener_LanguageList = mListener;
     }
 
@@ -46,31 +43,29 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
         }
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder,
-                                 int position) {
-        holder.bind(position);
-    }
-
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent,
-                                         int viewType) {
-
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_language_act,
-                        parent,
-                        false);
+                .inflate(R.layout.item_language_act, parent, false);
         return new ViewHolder(view);
     }
 
-    public void setSelectedItem_LanguageList(int position) {
-        selectedItem_LanguageList = position;
-        notifyDataSetChanged();
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        holder.bind(position);
     }
 
-    public class ViewHolder extends RecyclerView.ViewHolder
-            implements View.OnClickListener {
+    public void setSelectedItem_LanguageList(int position) {
+        if (position >= 0 && position < getItemCount() && selectedItem_LanguageList != position) {
+            int prev = selectedItem_LanguageList;
+            selectedItem_LanguageList = position;
+            notifyItemChanged(prev);
+            notifyItemChanged(selectedItem_LanguageList);
+        }
+    }
+
+    public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener {
 
         ImageView imgFlag_LanguageList;
         ImageView imgChoice_LanguageList;
@@ -78,27 +73,24 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-
-            imgFlag_LanguageList =
-                    itemView.findViewById(R.id.img_flag);
-
-            tvLang_LanguageList =
-                    itemView.findViewById(R.id.tv_name);
-
-            imgChoice_LanguageList =
-                    itemView.findViewById(R.id.iv_selected_state);
-
+            imgFlag_LanguageList = itemView.findViewById(R.id.img_flag);
+            tvLang_LanguageList = itemView.findViewById(R.id.tv_name);
+            imgChoice_LanguageList = itemView.findViewById(R.id.iv_selected_state);
             itemView.setOnClickListener(this);
         }
 
         @Override
         public void onClick(View v) {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) {
+                position = getAdapterPosition();
+            }
 
-            int position = getAdapterPosition();
-
-            if (position != RecyclerView.NO_POSITION) {
-
-                setSelectedItem_LanguageList(position);
+            if (position != RecyclerView.NO_POSITION && position != selectedItem_LanguageList) {
+                int previousSelected = selectedItem_LanguageList;
+                selectedItem_LanguageList = position;
+                notifyItemChanged(previousSelected);
+                notifyItemChanged(selectedItem_LanguageList);
 
                 if (listener_LanguageList != null) {
                     listener_LanguageList.onLangClickListener(position);
@@ -107,25 +99,20 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
         }
 
         public void bind(int position) {
+            LanguageModel language = languages_LanguageList.get(position);
 
-            LanguageModel language =
-                    languages_LanguageList.get(position);
+            tvLang_LanguageList.setText(language.getNameLanguage_LanModel());
+            imgFlag_LanguageList.setImageResource(language.getImgResource_LanModel());
 
-            tvLang_LanguageList.setText(
-                    language.getNameLanguage_LanModel());
-
-            Glide.with(mContext_LanguageList)
-                    .load(language.getImgResource_LanModel())
-                    .into(imgFlag_LanguageList);
-
-            if (selectedItem_LanguageList == position) {
-                Glide.with(mContext_LanguageList)
-                        .load(R.drawable.ic_choice)
-                        .into(imgChoice_LanguageList);
+            boolean isSelected = (selectedItem_LanguageList == position);
+            if (isSelected) {
+                itemView.setBackgroundResource(R.drawable.bg_item_language_selected);
+                tvLang_LanguageList.setTextColor(ContextCompat.getColor(mContext_LanguageList, R.color.colorAccent));
+                imgChoice_LanguageList.setImageResource(R.drawable.ic_choice);
             } else {
-                Glide.with(mContext_LanguageList)
-                        .load(R.drawable.ic_no_choice)
-                        .into(imgChoice_LanguageList);
+                itemView.setBackgroundResource(R.drawable.bg_item_language_normal);
+                tvLang_LanguageList.setTextColor(ContextCompat.getColor(mContext_LanguageList, R.color.colorTextPrimary));
+                imgChoice_LanguageList.setImageResource(R.drawable.ic_no_choice);
             }
         }
     }

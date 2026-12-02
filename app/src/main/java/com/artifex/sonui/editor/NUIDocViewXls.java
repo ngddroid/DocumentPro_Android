@@ -605,16 +605,6 @@ public class NUIDocViewXls extends NUIDocView {
     }
 
     protected void prepareToGoBack() {
-//        DocView var1 = this.getDocView();
-//        if (var1 != null && ((DocExcelView) var1).copyEditTextToCell()) {
-//            SODocSession var2 = this.getSession();
-//            if (var2 != null) {
-//                SOFileState var3 = var2.getFileState();
-//                if (var3 != null) {
-//                    var3.setHasChanges(true);
-//                }
-//            }
-//        }
         DocView var1 = this.getDocView();
         if (var1 != null) {
             if (var1 instanceof DocExcelView) {

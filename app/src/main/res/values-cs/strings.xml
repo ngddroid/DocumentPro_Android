@@ -266,6 +266,8 @@
     <string name="dialog_sort_size_small_to_large">Od malých po velké</string>
     <string name="dialog_exporting_images_title">Export obrázků…</string>
     <string name="label_general">Všeobecné</string>
+    <string name="label_display">Zobrazení</string>
+    <string name="label_support">Podpora</string>
     <string name="toolbar_title_select_file">Vyberte soubor</string>
     <string name="toolbar_title_choose_language">Vyber jazyk</string>
     <string name="message_recent_files_empty">Zde se zobrazí vaše nedávno zobrazené soubory</string>
@@ -385,5 +387,38 @@
     <string name="onboarding_description_modify_text">Zobrazujte, spravujte a organizujte všechny své dokumenty na jednom místě. PDF, Word, Excel, PPT a další.</string>
     <string name="onboarding_description_streamline">Převeďte své obrázky do vysoce kvalitního PDF jediným klepnutím. Rychle, snadno a bezpečně.</string>
     <string name="onboarding_description_convert_picture">Převeďte jakýkoli obrázek do PDF jediným klepnutím</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Čtěte všechny své dokumenty snadno</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Složky</string>
+    <string name="bottom_nav_files">Soubory</string>
+    <string name="bottom_nav_tools">Nástroje</string>
+    <string name="bottom_nav_settings">Nastavení</string>
+    <string name="label_pdf_tools">Nástroje PDF</string>
+    <string name="desc_view_pdf">Snadné otevírání a čtení souborů PDF</string>
+    <string name="tool_tittle_merge">Sloučit PDF</string>
+    <string name="desc_merge_pdf">Kombinujte více souborů PDF</string>
+    <string name="desc_compress_pdf">Zmenšit velikost souboru PDF</string>
+    <string name="desc_print_pdf">Tisknout dokumenty PDF</string>
+    <string name="desc_split_pdf">Extrahovat stránky z PDF</string>
+    <string name="label_security">Zabezpečení</string>
+    <string name="desc_lock_pdf">Ochrana PDF heslem</string>
+    <string name="desc_unlock_pdf">Odebrat ochranu heslem</string>
+    <string name="label_convert_editor">Převod a editor</string>
+    <string name="desc_image_to_pdf">Převést obrázky do PDF</string>
+    <string name="desc_save_as_image">Uložit stránky PDF jako obrázky</string>
+    <string name="desc_file_manager">Spravujte a organizujte své soubory</string>
+    <string name="desc_share_with_friends">Sdílet s přáteli</string>
+    <string name="desc_rate_us_on_store">Ohodnoťte nás v obchodě</string>
+    <string name="desc_feedback_suggestions">Pošlete nám zpětnou vazbu</string>
+    <string name="desc_privacy_policy">Přečtěte si zásady ochrany osobních údajů</string>
+    <string name="desc_choose_preferred_language">Vyberte si preferovaný jazyk</string>
 
 </resources>

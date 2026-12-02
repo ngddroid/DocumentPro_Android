@@ -63,13 +63,30 @@ public class RecentFilesAdapter extends RecyclerView.Adapter<RecentFilesAdapter.
         notifyDataSetChanged();
     }
 
+    public void setDocumentList(ArrayList<DocumentModel> list) {
+        this.arrayList_RecentFiles.clear();
+        if (list != null) {
+            this.arrayList_RecentFiles.addAll(list);
+        }
+        notifyDataSetChanged();
+    }
+
+    public void setIsLimited(boolean limited) {
+        this.isLimited = limited;
+        notifyDataSetChanged();
+    }
+
+    public boolean isLimited() {
+        return this.isLimited;
+    }
+
     @Override
     public int getItemCount() {
         if (arrayList_RecentFiles == null) {
             return 0;
         } else {
             if (isLimited) {
-                return Math.min(arrayList_RecentFiles.size(), 3);
+                return Math.min(arrayList_RecentFiles.size(), 6);
             }
             return arrayList_RecentFiles.size();
         }
@@ -99,6 +116,8 @@ public class RecentFilesAdapter extends RecyclerView.Adapter<RecentFilesAdapter.
             bgColor = ContextCompat.getColor(mContext_RecentFiles, R.color.excel_card_bg);
         } else if (fileName.endsWith(".ppt") || fileName.endsWith(".pptx")) {
             bgColor = ContextCompat.getColor(mContext_RecentFiles, R.color.ppt_card_bg);
+        } else if (fileName.endsWith(".txt")) {
+            bgColor = ContextCompat.getColor(mContext_RecentFiles, R.color.tint_txt);
         }
 
         holder.cvIcon_RecentFiles.setCardBackgroundColor(bgColor);

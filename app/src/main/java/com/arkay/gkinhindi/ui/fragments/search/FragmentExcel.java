@@ -64,18 +64,19 @@ public class FragmentExcel extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_EXCEL);
 
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_EXCEL_FILES);
-
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        excelAdapter = new FileListAdapter(activityContext, arrayList, FragmentExcel.this);
-                        excelRecyclerView.setAdapter(excelAdapter);
-                        excelRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            excelAdapter = new FileListAdapter(activityContext, arrayList, FragmentExcel.this);
+                            excelRecyclerView.setAdapter(excelAdapter);
+                            excelRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }

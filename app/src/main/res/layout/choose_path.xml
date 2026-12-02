@@ -17,6 +17,7 @@
         android:paddingVertical="24dp">
 
         <!-- Circular Folder Illustration Badge -->
+
         <FrameLayout
             android:layout_width="65dp"
             android:layout_height="65dp"
@@ -53,11 +54,15 @@
             android:text="Choose a location to save your document"
             android:textColor="@color/app_text_gray"
             android:textSize="14sp" />
-
-        <com.artifex.sonui.FileBrowser
-            android:id="@+id/file_browser"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_240sdp"
-            android:layout_marginTop="16dp" />
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+            <com.artifex.sonui.FileBrowser
+                android:id="@+id/file_browser"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_240sdp"
+                android:layout_marginTop="16dp" />
+        </ScrollView>
     </LinearLayout>
 </LinearLayout>

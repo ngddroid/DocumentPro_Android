@@ -406,7 +406,7 @@
     <color name="editor_sheet_button_selected_stroke">@color/editor_palette_grey_2</color>
     <color name="editor_slideshow_bg">@color/editor_palette_black</color>
     <color name="editor_tab_stroke">@color/editor_palette_white</color>
-    <color name="sodk_editor_text_highlight_color">@color/editor_palette_maya_blue</color>
+    <color name="sodk_editor_text_highlight_color">#00000000</color>
 
     <!-- Artifex PDF Library Internal Colors (Added to fix ResourceNotFoundException) -->
     <color name="sodk_editor_doc_background">@color/editor_palette_grey</color>
@@ -682,7 +682,7 @@
     <color name="colorBgItemTools">#f5f7f9</color>
     <color name="colorTextPrimary">#FF000000</color>
     <color name="colorTextSecondary">#9798a2</color>
-    <color name="color_btn_negative_bound">#e8ebf3</color>
+    <color name="color_btn_negative_bound">@color/colorAccent</color>
     <color name="colorAccentPressed">#b2f44831</color>
     <color name="color_bg_dialog_edit_text">#f4f5f8</color>
     <color name="text_color_no_selected">#78869d</color>
@@ -699,7 +699,7 @@
 
     <color name="gnt_gray">#aaaaaa</color>
     <color name="clear_img_color">#89909c</color>
-    <color name="bg_cancel_text_color">#4c5462</color>
+    <color name="bg_cancel_text_color">@color/colorAccent</color>
     <color name="bg_dialog">#ffffff</color>
     <color name="colorButtonPressed">#b2f44831</color>
     <color name="colorPositiveLineTint">#1a000000</color>
@@ -783,7 +783,7 @@
     <color name="secondary_text_default_material_light">#FF000000</color>
     <color name="secondary_text_disabled_material_dark">#FF000000</color>
     <color name="secondary_text_disabled_material_light">#FF000000</color>
-    <color name="sodk_editor_alert_button_color">#FF808080</color>
+    <color name="sodk_editor_alert_button_color">@color/colorAccent</color>
     <color name="sodk_editor_alignment_button_selected">#FF808080</color>
     <color name="sodk_editor_alignment_button_tint">#FF808080</color>
     <color name="sodk_editor_alignment_dialog_background">#FFFFFFFF</color>
@@ -964,4 +964,7 @@
     <color name="switch_thumb_normal_material_light">#FF808080</color>
     <color name="sodk_so_ui_doc_list_highlight">#0288D1</color>
     <color name="sodk_so_ui_doc_list_unhighlight">@android:color/transparent</color>
+    <color name="export_process_start">#E53935</color>
+    <color name="export_process_medium">#FFB300</color>
+    <color name="export_process_end">#2E7D32</color>
 </resources>

@@ -74,6 +74,8 @@ public class SetPasswordManager {
                         new String[] { pdfModel_setPW.getAbsolutePath_PDFModel() }, new String[] { "application/pdf" },
                         null);
 
+                Utils.registerCreatedPdf(weakReference_setPW.get(), new File(pdfModel_setPW.getAbsolutePath_PDFModel()));
+
                 weakReference_setPW.get().runOnUiThread(() -> {
                     weakReference_setPW.get().tvPercent.setText("100");
                     weakReference_setPW.get().showCompletionUI(() -> {
@@ -93,9 +95,24 @@ public class SetPasswordManager {
                         weakReference_setPW.get().tvPageNumber.setVisibility(View.GONE);
                     });
                 });
+            } else {
+                ProcessingTaskActivity activity = weakReference_setPW.get();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        android.widget.Toast.makeText(activity, "Failed to lock PDF", android.widget.Toast.LENGTH_LONG).show();
+                        activity.finish();
+                    });
+                }
             }
             } catch (Exception e) {
                 com.arkay.gkinhindi.utils.AnalyticsHelper.logTaskFailure("LOCK_PDF", e.getMessage(), e);
+                ProcessingTaskActivity activity = weakReference_setPW.get();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        android.widget.Toast.makeText(activity, "Failed to lock PDF", android.widget.Toast.LENGTH_LONG).show();
+                        activity.finish();
+                    });
+                }
             }
         });
     }

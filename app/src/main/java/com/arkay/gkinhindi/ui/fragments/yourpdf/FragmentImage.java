@@ -66,6 +66,12 @@ public class FragmentImage extends Fragment {
         }
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        new LoadImagesTask(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
     public static class LoadImagesTask extends AsyncTask<Void, Void, Void> {
         WeakReference<FragmentImage> weakReference;
 
@@ -74,26 +80,27 @@ public class FragmentImage extends Fragment {
         }
 
         @Override
-        protected void onPostExecute(Void unused) {
-            super.onPostExecute(unused);
+        protected Void doInBackground(Void... voids) {
             FragmentImage f = weakReference.get();
-            if (f == null || !f.isAdded())
-                return;
-            if (f.adapter != null) {
-                f.imageRecyclerView.setAdapter(f.adapter);
+            if (f != null && Constants.DIRECTORY_SAVED_IMAGES != null) {
+                File[] files = Constants.DIRECTORY_SAVED_IMAGES.listFiles();
+                if (files != null) {
+                    f.arrayList.clear();
+                    Collections.addAll(f.arrayList, files);
+                }
             }
-            f.loadingAnimationView.setVisibility(View.GONE);
+            return null;
         }
 
         @Override
-        protected Void doInBackground(Void... voids) {
-            File[] files = Constants.DIRECTORY_SAVED_IMAGES.listFiles();
-            if (files != null) {
-                Collections.addAll(weakReference.get().arrayList, files);
-                weakReference.get().adapter = new ImageItemAdapter(weakReference.get().activityContext,
-                        weakReference.get().arrayList);
-            }
-            return null;
+        protected void onPostExecute(Void unused) {
+            super.onPostExecute(unused);
+            FragmentImage f = weakReference.get();
+            if (f == null || !f.isAdded() || f.activityContext == null)
+                return;
+            f.adapter = new ImageItemAdapter(f.activityContext, f.arrayList);
+            f.imageRecyclerView.setAdapter(f.adapter);
+            f.loadingAnimationView.setVisibility(View.GONE);
         }
     }
 }

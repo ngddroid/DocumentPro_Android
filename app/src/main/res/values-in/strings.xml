@@ -160,6 +160,8 @@
     <string name="action_request_new_feature">Minta fitur baru</string>
     <string name="label_new_tag">Baru</string>
     <string name="settings_faq">Pertanyaan Umum</string>
+    <string name="label_display">Tampilan</string>
+    <string name="label_support">Dukungan</string>
     <string name="version">Versi: kapan</string>
     <string name="action_go_to_page">Buka halaman</string>
     <string name="error_too_many_pages_loading">Terlalu banyak halaman, memuat…</string>
@@ -388,4 +390,35 @@
     <string name="onboarding_description_streamline">Konversikan gambar Anda ke PDF berkualitas tinggi hanya dalam satu ketukan. Cepat, mudah, dan aman.</string>
     <string name="onboarding_description_convert_picture">Konversikan gambar apa pun menjadi PDF dengan satu ketukan</string>
 
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Baca semua dokumen Anda dengan mudah</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Direktori</string>
+    <string name="bottom_nav_files">File</string>
+    <string name="bottom_nav_tools">Alat</string>
+    <string name="bottom_nav_settings">Pengaturan</string>
+    <string name="label_pdf_tools">Alat PDF</string>
+    <string name="desc_view_pdf">Buka dan baca file PDF dengan mudah</string>
+    <string name="tool_tittle_merge">Gabungkan PDF</string>
+    <string name="desc_merge_pdf">Gabungkan beberapa file PDF</string>
+    <string name="desc_compress_pdf">Kurangi ukuran file PDF</string>
+    <string name="desc_print_pdf">Cetak dokumen PDF</string>
+    <string name="desc_split_pdf">Ekstrak halaman dari PDF</string>
+    <string name="label_security">Keamanan</string>
+    <string name="desc_lock_pdf">Lindungi PDF Anda dengan kata sandi</string>
+    <string name="desc_unlock_pdf">Hapus perlindungan kata sandi</string>
+    <string name="label_convert_editor">Konversi &amp; Editor</string>
+    <string name="desc_image_to_pdf">Konversi gambar ke PDF</string>
+    <string name="desc_save_as_image">Simpan halaman PDF sebagai gambar</string>
+    <string name="desc_file_manager">Kelola dan atur file Anda</string>
+    <string name="desc_share_with_friends">Bagikan dengan teman</string>
+    <string name="desc_rate_us_on_store">Beri rating di toko aplikasi</string>
+    <string name="desc_privacy_policy">Baca kebijakan privasi</string>
+    <string name="desc_choose_preferred_language">Pilih bahasa pilihan Anda</string>
 </resources>

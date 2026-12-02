@@ -253,6 +253,8 @@
     <string name="dialog_sort_size_small_to_large">De pequeño a grande</string>
     <string name="dialog_exporting_images_title">Exportando imágenes…</string>
     <string name="label_general">General</string>
+    <string name="label_display">Visualización</string>
+    <string name="label_support">Soporte</string>
     <string name="toolbar_title_select_file">Seleccione un archivo</string>
     <string name="toolbar_title_choose_language">Elige lengua</string>
     <string name="message_recent_files_empty">Tus archivos vistos recientemente aparecerán aquí</string>
@@ -375,5 +377,38 @@
     <string name="onboarding_description_modify_text">Visualice, administre y organice todos sus documentos en un solo lugar. PDF, Word, Excel, PPT y más.</string>
     <string name="onboarding_description_streamline">Convierta sus imágenes a PDF de alta qualidade con un solo toque. Rápido, fácil y seguro.</string>
     <string name="onboarding_description_convert_picture">Convierta cualquier imagen en PDF con un toque</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Lea todos sus documentos fácilmente</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Directorios</string>
+    <string name="bottom_nav_files">Archivos</string>
+    <string name="bottom_nav_tools">Herramientas</string>
+    <string name="bottom_nav_settings">Ajustes</string>
+    <string name="label_pdf_tools">Herramientas PDF</string>
+    <string name="desc_view_pdf">Abra y lea archivos PDF fácilmente</string>
+    <string name="tool_tittle_merge">Combinar PDF</string>
+    <string name="desc_merge_pdf">Combine varios archivos PDF</string>
+    <string name="desc_compress_pdf">Reducir el tamaño del archivo PDF</string>
+    <string name="desc_print_pdf">Imprimir documentos PDF</string>
+    <string name="desc_split_pdf">Extraer páginas de PDF</string>
+    <string name="label_security">Seguridad</string>
+    <string name="desc_lock_pdf">Proteja su PDF con contraseña</string>
+    <string name="desc_unlock_pdf">Eliminar la protección con contraseña</string>
+    <string name="label_convert_editor">Convertir y editor</string>
+    <string name="desc_image_to_pdf">Convertir imágenes a PDF</string>
+    <string name="desc_save_as_image">Guardar páginas PDF como imágenes</string>
+    <string name="desc_file_manager">Administre y organice sus archivos</string>
+    <string name="desc_share_with_friends">Compartir con amigos</string>
+    <string name="desc_rate_us_on_store">Califícanos en la tienda</string>
+    <string name="desc_feedback_suggestions">Envíanos tus comentarios</string>
+    <string name="desc_privacy_policy">Lee nuestra política de privacidad</string>
+    <string name="desc_choose_preferred_language">Elija su idioma preferido</string>
 
 </resources>

@@ -4,7 +4,7 @@
     android:id="@+id/full_ad_root_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@drawable/onboadrding_bg">
 
     <com.facebook.shimmer.ShimmerFrameLayout
         android:id="@+id/shimmer_full_ad"

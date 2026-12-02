@@ -98,9 +98,7 @@ public class ImageToPdfConverter {
                 pDDocument.save(generatedPDFPath_ImageToPdfConverter);
                 pDDocument.close();
 
-                MediaScannerConnection.scanFile(MyApplication.getInstance(),
-                        new String[] { generatedPDFPath_ImageToPdfConverter }, new String[] { "application/pdf" },
-                        null);
+                Utils.registerCreatedPdf(weakReference_ImageToPdfConverter.get(), new File(generatedPDFPath_ImageToPdfConverter));
 
             } catch (Exception e) {
                 e.printStackTrace();

@@ -76,18 +76,19 @@ public class FragmentPpt extends Fragment implements DocClickListener {
         backgroundExecutor.execute(new Runnable() {
             @Override
             public void run() {
+                arrayList = Utils.getUserDocuments(activityContext, Constants.FILE_TYPE_PPT);
 
-                arrayList = Utils.countFile(activityContext, Constants.QUERY_PPT_FILES);
-
-                activityContext.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        pptAdapter = new FileListAdapter(activityContext, arrayList, FragmentPpt.this);
-                        pptRecyclerView.setAdapter(pptAdapter);
-                        pptRecyclerView.setVisibility(View.VISIBLE);
-                        loadingProgressBar.setVisibility(View.GONE);
-                    }
-                });
+                if (activityContext != null) {
+                    activityContext.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            pptAdapter = new FileListAdapter(activityContext, arrayList, FragmentPpt.this);
+                            pptRecyclerView.setAdapter(pptAdapter);
+                            pptRecyclerView.setVisibility(View.VISIBLE);
+                            loadingProgressBar.setVisibility(View.GONE);
+                        }
+                    });
+                }
             }
         });
     }

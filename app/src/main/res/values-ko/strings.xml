@@ -265,6 +265,8 @@
     <string name="dialog_sort_size_small_to_large">작은 것부터 큰 것까지</string>
     <string name="dialog_exporting_images_title">이미지 내보내기 중…</string>
     <string name="label_general">일반적인</string>
+    <string name="label_display">디스플레이</string>
+    <string name="label_support">지원</string>
     <string name="toolbar_title_select_file">파일 선택</string>
     <string name="toolbar_title_choose_language">언어 선택</string>
     <string name="message_recent_files_empty">최근에 본 파일이 여기에 표시됩니다.</string>
@@ -385,5 +387,38 @@
     <string name="onboarding_description_modify_text">모든 문서를 한 곳에서 보고, 관리하고, 정리하세요. PDF, Word, Excel, PPT 등을 지원합니다.</string>
     <string name="onboarding_description_streamline">한 번의 탭으로 이미지를 고품질 PDF로 변환하세요. 빠르고 쉽고 안전합니다.</string>
     <string name="onboarding_description_convert_picture">한 번의 탭으로 모든 사진을 PDF로 변환</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> 리더</string>
+    <string name="home_header_subtitle">모든 문서를 쉽게 읽으세요</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">디렉터리</string>
+    <string name="bottom_nav_files">파일</string>
+    <string name="bottom_nav_tools">도구</string>
+    <string name="bottom_nav_settings">설정</string>
+    <string name="label_pdf_tools">PDF 도구</string>
+    <string name="desc_view_pdf">PDF 파일을 쉽게 열고 읽기</string>
+    <string name="tool_tittle_merge">PDF 병합</string>
+    <string name="desc_merge_pdf">여러 PDF 파일 결합</string>
+    <string name="desc_compress_pdf">PDF 파일 크기 줄이기</string>
+    <string name="desc_print_pdf">PDF 문서 인쇄</string>
+    <string name="desc_split_pdf">PDF에서 페이지 추출</string>
+    <string name="label_security">보안</string>
+    <string name="desc_lock_pdf">비밀번호로 PDF 보호</string>
+    <string name="desc_unlock_pdf">비밀번호 보호 제거</string>
+    <string name="label_convert_editor">변환 및 편집기</string>
+    <string name="desc_image_to_pdf">이미지를 PDF로 변환</string>
+    <string name="desc_save_as_image">PDF 페이지를 이미지로 저장</string>
+    <string name="desc_file_manager">파일 관리 및 정리</string>
+    <string name="desc_share_with_friends">친구와 공유하기</string>
+    <string name="desc_rate_us_on_store">스토어에서 평가하기</string>
+    <string name="desc_feedback_suggestions">의견 보내기</string>
+    <string name="desc_privacy_policy">개인정보 처리방침 읽기</string>
+    <string name="desc_choose_preferred_language">선호하는 언어를 선택하세요</string>
 
 </resources>

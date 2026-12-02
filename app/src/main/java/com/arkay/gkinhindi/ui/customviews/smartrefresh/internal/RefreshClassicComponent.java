@@ -208,14 +208,20 @@ public abstract class RefreshClassicComponent<T extends RefreshClassicComponent>
 
     public T applyAccentColor(@ColorInt int accentColor) {
         setAccentColor = true;
-        titleTextView.setTextColor(accentColor);
+        if (titleTextView != null) {
+            titleTextView.setTextColor(accentColor);
+        }
         if (arrowDrawable != null) {
             arrowDrawable.setPaintColor(accentColor);
             arrowView.invalidateDrawable(arrowDrawable);
+        } else if (arrowView != null) {
+            arrowView.setColorFilter(accentColor);
         }
         if (progressDrawable != null) {
             progressDrawable.setPaintColor(accentColor);
             progressView.invalidateDrawable(progressDrawable);
+        } else if (progressView != null) {
+            progressView.setColorFilter(accentColor);
         }
         return getSelf();
     }
@@ -233,9 +239,11 @@ public abstract class RefreshClassicComponent<T extends RefreshClassicComponent>
     }
 
     public T setTextSizeTitle(float size) {
-        titleTextView.setTextSize(size);
-        if (refreshKernel != null) {
-            refreshKernel.requestRemeasureHeight(this);
+        if (titleTextView != null) {
+            titleTextView.setTextSize(size);
+            if (refreshKernel != null) {
+                refreshKernel.requestRemeasureHeight(this);
+            }
         }
         return getSelf();
     }

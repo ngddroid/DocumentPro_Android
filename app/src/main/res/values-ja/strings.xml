@@ -262,6 +262,8 @@
     <string name="dialog_sort_size_small_to_large">小さいものから大きいものまで</string>
     <string name="dialog_exporting_images_title">画像をエクスポート中…</string>
     <string name="label_general">一般的な</string>
+    <string name="label_display">表示</string>
+    <string name="label_support">サポート</string>
     <string name="toolbar_title_select_file">ファイルを選択してください</string>
     <string name="toolbar_title_choose_language">言語を選択</string>
     <string name="message_recent_files_empty">最近閲覧したファイルがここに表示されます</string>
@@ -382,5 +384,38 @@
     <string name="onboarding_description_modify_text">すべてのドキュメントを1か所で表示、管理、整理できます。PDF、Word、Excel、PPTなどに対応。</string>
     <string name="onboarding_description_streamline">タップするだけで画像を高品質のPDFに変換。高速、簡単、安全。</string>
     <string name="onboarding_description_convert_picture">ワンタップで任意の写真をPDFに変換</string>
+
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> リーダー</string>
+    <string name="home_header_subtitle">すべてのドキュメントを簡単に読める</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">ディレクトリ</string>
+    <string name="bottom_nav_files">ファイル</string>
+    <string name="bottom_nav_tools">ツール</string>
+    <string name="bottom_nav_settings">設定</string>
+    <string name="label_pdf_tools">PDFツール</string>
+    <string name="desc_view_pdf">PDFファイルを簡単に開いて読む</string>
+    <string name="tool_tittle_merge">PDFを結合</string>
+    <string name="desc_merge_pdf">複数のPDFファイルを結合</string>
+    <string name="desc_compress_pdf">PDFファイルのサイズを縮小</string>
+    <string name="desc_print_pdf">PDFドキュメントを印刷</string>
+    <string name="desc_split_pdf">PDFからページを抽出</string>
+    <string name="label_security">セキュリティ</string>
+    <string name="desc_lock_pdf">PDFをパスワードで保護</string>
+    <string name="desc_unlock_pdf">パスワード保護を解除</string>
+    <string name="label_convert_editor">変換＆エディター</string>
+    <string name="desc_image_to_pdf">画像をPDFに変換</string>
+    <string name="desc_save_as_image">PDFページを画像として保存</string>
+    <string name="desc_file_manager">ファイルを管理・整理</string>
+    <string name="desc_share_with_friends">友達と共有する</string>
+    <string name="desc_rate_us_on_store">ストアで評価する</string>
+    <string name="desc_feedback_suggestions">ご意見・ご感想をお送りください</string>
+    <string name="desc_privacy_policy">プライバシーポリシーを読む</string>
+    <string name="desc_choose_preferred_language">お好みの言語を選択</string>
 
 </resources>

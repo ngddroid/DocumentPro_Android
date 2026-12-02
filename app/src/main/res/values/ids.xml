@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="srl_classics_update" type="id" />
+    <item name="srl_classics_title" type="id" />
+    <item name="srl_classics_center" type="id" />
+    <!-- Commented-out / legacy view IDs preserved for safe reference -->
+    <item name="btn_recent_view_all" type="id" />
+    <item name="recyclerRecentHome" type="id" />
+    <item name="btn_favorite_view_all" type="id" />
+    <item name="recyclerFavoriteHome" type="id" />
+    <item name="btn_favorite_tools_view_all" type="id" />
+    <item name="recyclerFavoriteTools" type="id" />
+    <item name="card_merge_pdf" type="id" />
+    <item name="card_compress_pdf" type="id" />
+    <item name="card_lock_pdf" type="id" />
+    <item name="card_image_to_pdf" type="id" />
+</resources>

@@ -5,7 +5,9 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="android:windowLightStatusBar">true</item>
-
+        <item name="android:alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
 
         <!-- Customize your theme here. -->
     </style>
@@ -21,11 +23,18 @@
     <style name="SearchTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
         <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogTheme</item>
+        <item name="android:alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
     </style>
     <style name="MainActivity" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:homeAsUpIndicator">@drawable/ic_sidebar</item>
+        <item name="android:alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
     </style>
     <style name="SplashTheme" parent="MainActivity">
+        <item name="android:windowBackground">@drawable/splash_window_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
@@ -38,13 +47,16 @@
         <item name="android:fontFamily">@font/inter_semibold</item>
         <item name="android:textSize">17sp</item>
     </style>
-    <style name="ListFileTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="ListFileTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorAccent">@color/colorAccent</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogTheme</item>
         <item name="android:homeAsUpIndicator">@drawable/ic_return_white</item>
+        <item name="android:alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
     </style>
 
     <style name="TextButtonDialog">
@@ -288,17 +300,69 @@
         <item name="android:layout_marginBottom">@dimen/_7sdp</item>
         <item name="android:layout_alignParentTop">true</item>
     </style>
-    <style name="sodk_editor_alert_dialog_style" parent="@style/Theme.AppCompat.Light.Dialog.Alert">
+    <style name="sodk_editor_alert_dialog_style" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/colorAccent</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:colorPrimary">@color/colorAccent</item>
+        <item name="colorPrimary">@color/colorAccent</item>
+        <item name="android:textColorPrimary">@color/colorTextPrimary</item>
         <item name="android:buttonStyle">@style/sodk_editor_alert_button_style</item>
-        <item name="android:textColor">@color/editor_palette_black</item>
+        <item name="android:buttonBarButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarPositiveButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AlertButtonNegative</item>
+        <item name="buttonBarNeutralButtonStyle">@style/AlertButtonPositive</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/AlertButtonPositive</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/AlertButtonNegative</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/AlertButtonPositive</item>
     </style>
-    <style name="sodk_editor_alert_button_style">
-        <item name="android:textSize">14.0sp</item>
-        <item name="android:textColor">@color/app_sodk_editor_alert_button_color</item>
+    <style name="sodk_editor_alert_button_style" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/colorAccent</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">true</item>
     </style>
 
+    <style name="AppAlertDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/colorAccent</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:colorPrimary">@color/colorAccent</item>
+        <item name="colorPrimary">@color/colorAccent</item>
+        <item name="android:textColorPrimary">@color/colorTextPrimary</item>
+        <item name="android:buttonStyle">@style/sodk_editor_alert_button_style</item>
+        <item name="android:buttonBarButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarPositiveButtonStyle">@style/AlertButtonPositive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AlertButtonNegative</item>
+        <item name="buttonBarNeutralButtonStyle">@style/AlertButtonPositive</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/AlertButtonPositive</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/AlertButtonNegative</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/AlertButtonPositive</item>
+    </style>
 
+    <style name="AlertButtonPositive" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/colorAccent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="AlertButtonNegative" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/colorAccent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="AppMaterialAlertDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorPrimary">@color/colorAccent</item>
+        <item name="android:textColorPrimary">@color/colorTextPrimary</item>
+        <item name="buttonBarPositiveButtonStyle">@style/MaterialAlertButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/MaterialAlertButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/MaterialAlertButton</item>
+    </style>
+
+    <style name="MaterialAlertButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/colorAccent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 
     <style name="ActivityCommon" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorAccent">@color/colorAccent</item>
@@ -307,8 +371,11 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogTheme</item>
         <item name="android:homeAsUpIndicator">@drawable/ic_return</item>
+        <item name="android:alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
     </style>
-    //====================================== Theme Zhihu ===========================================
+    <!-- ====================================== Theme Zhihu =========================================== -->
 
     <style name="Matisse.Zhihu" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/colorPrimaryDark</item>

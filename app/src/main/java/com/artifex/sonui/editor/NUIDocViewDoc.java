@@ -47,6 +47,11 @@ public class NUIDocViewDoc extends NUIDocView {
     }
 
     @Override
+    protected DocView createMainView(android.app.Activity var1) {
+        return new MagnifierDocWordView(var1);
+    }
+
+    @Override
     protected void updateReviewUIAppearance() {
         SODoc var1 = this.getDocView().getDoc();
         var1.selectionIsReviewable();

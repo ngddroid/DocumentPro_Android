@@ -76,8 +76,20 @@ public class FragmentLock extends Fragment implements OnPdfTapListener {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        new LoadLockedPdfFilesTask(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
+    @Override
     public void onPdfTap(PDFReaderModel pdfModel) {
-        if (activityContext == null) {
+        if (activityContext == null || pdfModel == null || pdfModel.getAbsolutePath_PDFModel() == null) {
+            return;
+        }
+
+        File sourceFile = new File(pdfModel.getAbsolutePath_PDFModel());
+        if (!Utils.checkHavePassword(activityContext, sourceFile)) {
+            Utils.openFile(activityContext, sourceFile);
             return;
         }
 
@@ -101,7 +113,9 @@ public class FragmentLock extends Fragment implements OnPdfTapListener {
                             if (unlockedModel != null) {
                                 if (dialogHolder[0] != null) dialogHolder[0].dismiss();
                                 File unlockedFile = new File(unlockedModel.getAbsolutePath_PDFModel());
+                                Utils.registerCreatedPdf(activityContext, unlockedFile);
                                 Utils.openFile(activityContext, unlockedFile);
+                                new LoadLockedPdfFilesTask(FragmentLock.this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
                             } else {
                                 if (dialogHolder[0] != null) dialogHolder[0].showError(activityContext.getString(R.string.pwd_error));
                             }

@@ -15,21 +15,23 @@ public class OnboardingScreenAdapter extends RecyclerView.Adapter<OnboardingScre
 
     public List<? extends View> list_OnboardingScreen;
 
-    @Override
-    public int getItemCount() {
-        return list_OnboardingScreen.size();
+    public OnboardingScreenAdapter() {
+        setHasStableIds(true);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder,
-                                 int position) {
+    public int getItemCount() {
+        return list_OnboardingScreen != null ? list_OnboardingScreen.size() : 0;
+    }
 
-        ViewGroup viewGroup_OnboardingScreen =
-                holder.viewGroup_OnboardingScreen;
+    @Override
+    public long getItemId(int position) {
+        return position;
+    }
 
-        viewGroup_OnboardingScreen.removeAllViews();
-        viewGroup_OnboardingScreen.addView(
-                list_OnboardingScreen.get(position));
+    @Override
+    public int getItemViewType(int position) {
+        return position;
     }
 
     @NonNull
@@ -43,6 +45,50 @@ public class OnboardingScreenAdapter extends RecyclerView.Adapter<OnboardingScre
                         false);
 
         return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder,
+                                 int position) {
+
+        if (list_OnboardingScreen == null || position < 0 || position >= list_OnboardingScreen.size()) {
+            return;
+        }
+
+        View pageView = list_OnboardingScreen.get(position);
+        if (pageView == null) return;
+
+        // Safely detach view from any prior parent to prevent IllegalStateException and blank screens
+        if (pageView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) pageView.getParent()).removeView(pageView);
+        }
+
+        ViewGroup viewGroup_OnboardingScreen = holder.viewGroup_OnboardingScreen;
+        if (viewGroup_OnboardingScreen != null) {
+            viewGroup_OnboardingScreen.removeAllViews();
+
+            ViewGroup.LayoutParams lp = pageView.getLayoutParams();
+            if (lp == null) {
+                lp = new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                );
+            } else {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            }
+            pageView.setLayoutParams(lp);
+
+            viewGroup_OnboardingScreen.addView(pageView);
+        }
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        super.onViewRecycled(holder);
+        if (holder.viewGroup_OnboardingScreen != null) {
+            holder.viewGroup_OnboardingScreen.removeAllViews();
+        }
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {

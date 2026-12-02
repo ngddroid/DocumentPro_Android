@@ -17,7 +17,7 @@ import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.photopick.internal.entity.Item;
 import com.arkay.gkinhindi.photopick.internal.entity.SelectionSpec;
 
-public class MediaGrid extends SquareFrameLayout implements View.OnClickListener {
+public class MediaGrid extends SquareFrameLayout implements View.OnClickListener, View.OnLongClickListener {
     private ImageView mThumbnail;
     private AppCompatImageView mBtnShowPreview;
     private CheckView mCheckView;
@@ -46,9 +46,26 @@ public class MediaGrid extends SquareFrameLayout implements View.OnClickListener
         mVideoDuration = findViewById(R.id.video_duration);
         mBtnShowPreview = findViewById(R.id.pdf_item_pic_big);
 
+        /*
+         * OLD CODE (commented out):
+         * mThumbnail.setOnClickListener(this);
+         * mBtnShowPreview.setOnClickListener(this);
+         * mCheckView.setOnClickListener(this);
+         *
+         * Why the old code was updated:
+         * Previously only single click listeners were registered, without long-click support.
+         */
+
+        /*
+         * START OF NEW CODE: Setup click and long-click listeners
+         * Why we use this:
+         * Registers OnClickListener for normal taps and OnLongClickListener on mThumbnail
+         * to trigger the drag-to-select continuous brush gesture.
+         */
         mThumbnail.setOnClickListener(this);
         mBtnShowPreview.setOnClickListener(this);
         mCheckView.setOnClickListener(this);
+        mThumbnail.setOnLongClickListener(this);
     }
 
     @Override
@@ -62,6 +79,20 @@ public class MediaGrid extends SquareFrameLayout implements View.OnClickListener
                 mListener.onItemSelected(mThumbnail, mMedia, mPreBindInfo.mViewHolder);
             }
         }
+    }
+
+    /*
+     * START OF NEW CODE: onLongClick
+     * Why we use this:
+     * When the user long-presses an image thumbnail, forwards the event to onThumbnailLongClicked
+     * to immediately activate drag-to-select brush mode.
+     */
+    @Override
+    public boolean onLongClick(View v) {
+        if (mListener != null && v == mThumbnail && mPreBindInfo != null) {
+            return mListener.onThumbnailLongClicked(mThumbnail, mMedia, mPreBindInfo.mViewHolder);
+        }
+        return false;
     }
 
     public void preBindMedia(PreBindInfo info) {
@@ -131,6 +162,13 @@ public class MediaGrid extends SquareFrameLayout implements View.OnClickListener
         void onCheckViewClicked(CheckView checkView, Item item, RecyclerView.ViewHolder holder);
 
         void onItemSelected(ImageView thumbnail, Item item, RecyclerView.ViewHolder holder);
+
+        /*
+         * START OF NEW CODE: onThumbnailLongClicked
+         * Why we use this:
+         * Triggered when a thumbnail is long-pressed, enabling continuous drag-to-select brush mode.
+         */
+        boolean onThumbnailLongClicked(ImageView thumbnail, Item item, RecyclerView.ViewHolder holder);
 
     }
 

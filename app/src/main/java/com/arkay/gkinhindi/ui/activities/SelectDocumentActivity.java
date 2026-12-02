@@ -20,6 +20,8 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.Toolbar;
@@ -30,6 +32,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.arkay.gkinhindi.ActivityBase;
 import com.arkay.gkinhindi.BuildConfig;
@@ -69,6 +72,10 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
     public ConstraintLayout mainContainerLayout;
     private Menu optionsMenu;
     private int selectedFileType;
+
+    private AppCompatButton btnAddFiles;
+    private LinearLayout layoutBottomAction;
+    private ProgressBar progressBar;
 
     private AppCompatTextView deleteTextView;
     private android.widget.ImageView ivBack;
@@ -131,6 +138,7 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
 
     private void initViews() {
         mainContainerLayout = findViewById(R.id.main);
+        layoutBottomAction = findViewById(R.id.layout_bottom_action);
         shareButtonLayout = findViewById(R.id.ll_share);
         shareButtonLayout.setOnClickListener(this);
         moveButtonLayout = findViewById(R.id.ll_remove);
@@ -143,51 +151,75 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
         shareIconImageView = findViewById(R.id.iv_share);
         moveIconImageView = findViewById(R.id.iv_remove);
         deleteIconImageView = findViewById(R.id.iv_delete);
+        progressBar = findViewById(R.id.loadingView);
 
-        ProgressBar progressBar = findViewById(R.id.loadingView);
+        btnAddFiles = findViewById(R.id.btn_add_files);
+        if (btnAddFiles != null) {
+            btnAddFiles.setOnClickListener(v -> Utils.chooseFileManager(SelectDocumentActivity.this, selectedFileType));
+        }
+
         documentRecyclerView = findViewById(R.id.rcv_select_file_list);
         documentRecyclerView.setHasFixedSize(true);
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         documentRecyclerView.setLayoutManager(layoutManager);
         documentRecyclerView.setEmptyView(findViewById(R.id.empty_layout));
+
+        documentRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+                if (btnAddFiles != null && btnAddFiles.getVisibility() == View.VISIBLE) {
+                    if (dy > 12 && btnAddFiles.getTranslationY() == 0) {
+                        btnAddFiles.animate().translationY(btnAddFiles.getHeight() + 40).setDuration(200).start();
+                    } else if (dy < -12 && btnAddFiles.getTranslationY() != 0) {
+                        btnAddFiles.animate().translationY(0).setDuration(200).start();
+                    }
+                }
+            }
+        });
+
+        loadDocuments();
+    }
+
+    public void loadDocuments() {
         if (selectedFileType == Constants.FILE_TYPE_ALL) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_all_list_bg));
             moveButtonLayout.setVisibility(View.GONE);
-            documentList = Utils.countFile(this, Constants.QUERY_ALL_DOCUMENT_FILES);
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_ALL);
         } else if (selectedFileType == Constants.FILE_TYPE_EXCEL) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_excel_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_excel_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_excel_list_bg));
             moveButtonLayout.setVisibility(View.GONE);
-            documentList = Utils.countFile(this, Constants.QUERY_EXCEL_FILES);
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_EXCEL);
         } else if (selectedFileType == Constants.FILE_TYPE_PDF) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_pdf_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_pdf_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_pdf_list_bg));
             moveButtonLayout.setVisibility(View.GONE);
-            documentList = Utils.countFile(this, Constants.QUERY_PDF_FILES);
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_PDF);
         } else if (selectedFileType == Constants.FILE_TYPE_PPT) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_ppt_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_ppt_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_ppt_list_bg));
             moveButtonLayout.setVisibility(View.GONE);
-            documentList = Utils.countFile(this, Constants.QUERY_PPT_FILES);
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_PPT);
         } else if (selectedFileType == Constants.FILE_TYPE_WORD) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_word_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_word_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_word_list_bg));
             moveButtonLayout.setVisibility(View.GONE);
-            documentList = Utils.countFile(this, Constants.QUERY_WORD_FILES);
-
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_WORD);
+        } else if (selectedFileType == Constants.FILE_TYPE_TEXT) {
+            mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
+            topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
+            getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_all_list_bg));
+            moveButtonLayout.setVisibility(View.GONE);
+            documentList = Utils.getUserDocuments(this, Constants.FILE_TYPE_TEXT);
         } else if (selectedFileType == Constants.FILE_TYPE_FAVORITE) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_all_list_bg));
             moveButtonLayout.setVisibility(View.VISIBLE);
@@ -196,7 +228,6 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
             moveTextView.setText(getResources().getString(R.string.action_remove_favorite));
         } else if (selectedFileType == Constants.FILE_TYPE_RECENT) {
             mainContainerLayout.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
-
             topToolbar.setBackgroundColor(ContextCompat.getColor(this, R.color.app_all_list_bg));
             getWindow().setStatusBarColor(ContextCompat.getColor(getApplicationContext(), R.color.app_all_list_bg));
             moveButtonLayout.setVisibility(View.VISIBLE);
@@ -204,11 +235,85 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
             moveIconImageView.setImageResource(R.drawable.ic_remove);
             moveTextView.setText(R.string.move_out);
         }
+
+        boolean isRecentOrFavorite = (selectedFileType == Constants.FILE_TYPE_RECENT
+                || selectedFileType == Constants.FILE_TYPE_FAVORITE);
+        if (btnAddFiles != null) {
+            btnAddFiles.setVisibility(isRecentOrFavorite ? View.GONE : View.VISIBLE);
+            btnAddFiles.setTranslationY(0);
+        }
+
+        if (documentRecyclerView != null) {
+            int bottomPadding = isRecentOrFavorite
+                    ? (int) (16 * getResources().getDisplayMetrics().density)
+                    : (int) (76 * getResources().getDisplayMetrics().density);
+            documentRecyclerView.setPadding(
+                    documentRecyclerView.getPaddingLeft(),
+                    documentRecyclerView.getPaddingTop(),
+                    documentRecyclerView.getPaddingRight(),
+                    bottomPadding
+            );
+        }
+
+        boolean hasData = documentList != null && !documentList.isEmpty();
+        if (layoutBottomAction != null) {
+            layoutBottomAction.setVisibility(hasData ? View.VISIBLE : View.GONE);
+        }
+
         filePickerAdapter = new FilePickerAdapter(this, documentList, this);
-
         documentRecyclerView.setAdapter(filePickerAdapter);
-        progressBar.setVisibility(View.GONE);
+        if (progressBar != null) {
+            progressBar.setVisibility(View.GONE);
+        }
+        updateActionButtonsState(false);
+        updateSelectAllIcon(R.drawable.ic_select_all_equal);
+        if (tvToolbarName != null) {
+            tvToolbarName.setText(getString(R.string.label_items_selected, String.valueOf(0)));
+        }
+    }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (filePickerAdapter == null || filePickerAdapter.getSelected_FilePicker().isEmpty()) {
+            loadDocuments();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == Constants.REQUEST_CODE_FILE_PICKER && resultCode == RESULT_OK && data != null) {
+            new Thread(() -> {
+                ArrayList<Uri> uris = new ArrayList<>();
+                if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                        Uri uri = data.getClipData().getItemAt(i).getUri();
+                        if (uri != null) uris.add(uri);
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+
+                File firstOpenedFile = null;
+                for (Uri uri : uris) {
+                    File file = Utils.copyUriToLocalFile(SelectDocumentActivity.this, uri);
+                    if (file != null && file.exists() && file.length() > 0) {
+                        if (firstOpenedFile == null) {
+                            firstOpenedFile = file;
+                        }
+                    }
+                }
+
+                if (firstOpenedFile != null) {
+                    final File toOpen = firstOpenedFile;
+                    runOnUiThread(() -> {
+                        Utils.openFile(SelectDocumentActivity.this, toOpen);
+                        loadDocuments();
+                    });
+                }
+            }).start();
+        }
     }
 
     @Override
@@ -276,7 +381,49 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
         MenuInflater inflater = getMenuInflater();
         this.optionsMenu = menu;
         inflater.inflate(R.menu.menu_act_select, menu);
+
+        MenuItem selectAllItem = menu.findItem(R.id.item_select_all);
+        if (selectAllItem != null && selectAllItem.getActionView() != null) {
+            selectAllItem.getActionView().setOnClickListener(v -> toggleSelectAll());
+        }
         return true;
+    }
+
+    public void toggleSelectAll() {
+        if (filePickerAdapter == null || documentList == null || documentList.isEmpty()) {
+            return;
+        }
+
+        if (filePickerAdapter.isSelectedAll_FilePicker) {
+            filePickerAdapter.setUnSelectedAll_FilePicker();
+            updateSelectAllIcon(R.drawable.ic_select_all_equal);
+            updateActionButtonsState(false);
+        } else {
+            filePickerAdapter.setSelectedAll_FilePicker();
+            updateSelectAllIcon(R.drawable.ic_unselect_all_equal);
+            updateActionButtonsState(true);
+        }
+        tvToolbarName.setText(getString(R.string.label_items_selected,
+                String.valueOf(filePickerAdapter.getSelected_FilePicker().size())));
+    }
+
+    public void updateSelectAllIcon(int drawableRes) {
+        if (optionsMenu != null) {
+            MenuItem selectAllItem = optionsMenu.findItem(R.id.item_select_all);
+            if (selectAllItem != null) {
+                View actionView = selectAllItem.getActionView();
+                if (actionView != null) {
+                    android.widget.ImageView iv = actionView instanceof android.widget.ImageView
+                            ? (android.widget.ImageView) actionView
+                            : actionView.findViewById(R.id.item_multi_select);
+                    if (iv != null) {
+                        iv.setImageResource(drawableRes);
+                        return;
+                    }
+                }
+                selectAllItem.setIcon(ContextCompat.getDrawable(this, drawableRes));
+            }
+        }
     }
 
     public void updateActionButtonsState(boolean onOff) {
@@ -312,19 +459,7 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
         if (item.getItemId() == android.R.id.home) {
             finish();
         } else if (item.getItemId() == R.id.item_select_all) {
-
-            if (filePickerAdapter.isSelectedAll_FilePicker) {
-                filePickerAdapter.setUnSelectedAll_FilePicker();
-                optionsMenu.getItem(0).setIcon(ContextCompat.getDrawable(this, R.drawable.ic_select_all));
-                updateActionButtonsState(false);
-            } else {
-                filePickerAdapter.setSelectedAll_FilePicker();
-                optionsMenu.getItem(0).setIcon(ContextCompat.getDrawable(this, R.drawable.ic_unselect_all));
-                updateActionButtonsState(true);
-            }
-            tvToolbarName.setText(getString(R.string.label_items_selected,
-                    String.valueOf(filePickerAdapter.getSelected_FilePicker().size())));
-
+            toggleSelectAll();
         }
 
         return super.onOptionsItemSelected(item);
@@ -336,10 +471,10 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
         tvToolbarName.setText(getString(R.string.label_items_selected,
                 String.valueOf(filePickerAdapter.getSelected_FilePicker().size())));
         if (filePickerAdapter.getSelected_FilePicker().size() == documentList.size()) {
-            optionsMenu.getItem(0).setIcon(ContextCompat.getDrawable(this, R.drawable.ic_unselect_all));
+            updateSelectAllIcon(R.drawable.ic_unselect_all_equal);
             filePickerAdapter.isSelectedAll_FilePicker = true;
         } else {
-            optionsMenu.getItem(0).setIcon(ContextCompat.getDrawable(this, R.drawable.ic_select_all));
+            updateSelectAllIcon(R.drawable.ic_select_all_equal);
             filePickerAdapter.isSelectedAll_FilePicker = false;
         }
     }
@@ -402,25 +537,23 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
             dialog.dismiss();
 
             if (weakReference.get().selectedFileType == Constants.FILE_TYPE_ALL) {
-
-                weakReference.get().documentList = Utils.countFile(weakReference.get(),
-                        Constants.QUERY_ALL_DOCUMENT_FILES);
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_ALL);
             } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_EXCEL) {
-                weakReference.get().documentList = Utils.countFile(weakReference.get(),
-                        Constants.QUERY_EXCEL_FILES);
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_EXCEL);
             } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_PDF) {
-
-                weakReference.get().documentList = Utils.countFile(weakReference.get(),
-                        Constants.QUERY_PDF_FILES);
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_PDF);
             } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_PPT) {
-
-                weakReference.get().documentList = Utils.countFile(weakReference.get(),
-                        Constants.QUERY_PPT_FILES);
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_PPT);
             } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_WORD) {
-
-                weakReference.get().documentList = Utils.countFile(weakReference.get(),
-                        Constants.QUERY_WORD_FILES);
-
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_WORD);
+            } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_TEXT) {
+                weakReference.get().documentList = Utils.getUserDocuments(weakReference.get(),
+                        Constants.FILE_TYPE_TEXT);
             } else if (weakReference.get().selectedFileType == Constants.FILE_TYPE_FAVORITE) {
                 weakReference.get().documentList = DatabaseHelper.getInstance(weakReference.get())
                         .getStarredDocuments_DatabaseHelper();
@@ -438,6 +571,12 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
                     !weakReference.get().filePickerAdapter.getSelected_FilePicker().isEmpty());
             weakReference.get().tvToolbarName.setText(weakReference.get().getString(R.string.label_items_selected,
                     String.valueOf(weakReference.get().filePickerAdapter.getSelected_FilePicker().size())));
+            weakReference.get().updateSelectAllIcon(R.drawable.ic_select_all_equal);
+
+            boolean hasData = weakReference.get().documentList != null && !weakReference.get().documentList.isEmpty();
+            if (weakReference.get().layoutBottomAction != null) {
+                weakReference.get().layoutBottomAction.setVisibility(hasData ? View.VISIBLE : View.GONE);
+            }
 
         }
 
@@ -509,6 +648,7 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
                         !weakReference.get().filePickerAdapter.getSelected_FilePicker().isEmpty());
                 weakReference.get().tvToolbarName.setText(weakReference.get().getString(R.string.label_items_selected,
                         String.valueOf(weakReference.get().filePickerAdapter.getSelected_FilePicker().size())));
+                weakReference.get().updateSelectAllIcon(R.drawable.ic_select_all_equal);
             }
         }
 

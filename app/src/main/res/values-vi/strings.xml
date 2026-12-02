@@ -409,4 +409,33 @@
     <string name="onboarding_description_streamline">Chuyển đổi hình ảnh của bạn thành PDF chất lượng cao chỉ bằng một lần chạm. Nhanh chóng, dễ dàng và an toàn.</string>
     <string name="onboarding_description_convert_picture">Chuyển đổi bất kỳ hình ảnh nào sang PDF bằng một lần chạm</string>
 
+
+    <!-- Localized headers, tabs, tools and settings -->
+    <string name="home_header_title"><font color="#0b61da">All Doc</font> Reader</string>
+    <string name="home_header_subtitle">Đọc tất cả tài liệu của bạn một cách dễ dàng</string>
+    <string name="document_word">Word</string>
+    <string name="document_excel">Excel</string>
+    <string name="document_ppt">PPT</string>
+    <string name="document_pdf">PDF</string>
+    <string name="document_txt">TXT</string>
+    <string name="document_directories">Thư mục</string>
+    <string name="bottom_nav_files">Tệp</string>
+    <string name="bottom_nav_tools">Công cụ</string>
+    <string name="bottom_nav_settings">Cài đặt</string>
+    <string name="label_pdf_tools">Công cụ PDF</string>
+    <string name="desc_view_pdf">Mở và đọc tệp PDF dễ dàng</string>
+    <string name="tool_tittle_merge">Hợp nhất PDF</string>
+    <string name="desc_merge_pdf">Kết hợp nhiều tệp PDF</string>
+    <string name="desc_compress_pdf">Giảm kích thước tệp PDF</string>
+    <string name="desc_print_pdf">In tài liệu PDF</string>
+    <string name="desc_split_pdf">Trích xuất trang từ PDF</string>
+    <string name="label_security">Bảo mật</string>
+    <string name="desc_lock_pdf">Bảo vệ PDF bằng mật khẩu</string>
+    <string name="desc_unlock_pdf">Xóa bảo vệ bằng mật khẩu</string>
+    <string name="label_convert_editor">Chuyển đổi &amp; Trình chỉnh sửa</string>
+    <string name="desc_image_to_pdf">Chuyển đổi hình ảnh sang PDF</string>
+    <string name="desc_save_as_image">Lưu các trang PDF dưới dạng hình ảnh</string>
+    <string name="desc_file_manager">Quản lý và sắp xếp các tệp của bạn</string>
+    <string name="desc_choose_preferred_language">Chọn ngôn ngữ ưa thích của bạn</string>
+
 </resources>

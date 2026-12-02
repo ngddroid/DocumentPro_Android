@@ -64,6 +64,12 @@ public class FragmentCompress extends Fragment implements OnPdfTapListener {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        new LoadCompressedPdfsTask(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
+    @Override
     public void onPdfTap(PDFReaderModel pdfModel) {
         // Utils.openPDF(mActivity, pdfModel);
         File file = new File(pdfModel.getAbsolutePath_PDFModel());

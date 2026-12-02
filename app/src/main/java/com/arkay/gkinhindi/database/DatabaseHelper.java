@@ -152,6 +152,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "path =?",
                 new String[] { str_DatabaseHelper });
         closeDb_DatabaseHelper();
+        try {
+            DocumentTracker.getInstance(context_DatabaseHelper).deleteTrackedDocument(str_DatabaseHelper);
+        } catch (Exception ignored) {}
     }
 
     public ArrayList<DocumentModel> getRecentDocuments_DatabaseHelper() {
@@ -200,6 +203,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "path =?",
                 new String[] { str_DatabaseHelper });
         closeDb_DatabaseHelper();
+        try {
+            DocumentTracker.getInstance(context_DatabaseHelper).deleteTrackedDocument(str_DatabaseHelper);
+        } catch (Exception ignored) {}
     }
 
     public void addRecentDocument_DatabaseHelper(String str_DatabaseHelper) {
@@ -225,13 +231,70 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return valueOf;
     }
 
+    public ArrayList<String> getAllHistoryPaths_DatabaseHelper() {
+        ArrayList<String> paths = new ArrayList<>();
+        try {
+            SQLiteDatabase readableDb = getReadableDb_DatabaseHelper();
+            Cursor cursor = readableDb.rawQuery("SELECT path FROM history_pdfs ORDER BY last_accessed_at DESC", null);
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    do {
+                        @SuppressLint("Range")
+                        String path = cursor.getString(cursor.getColumnIndex("path"));
+                        if (path != null && !path.isEmpty()) {
+                            paths.add(path);
+                        }
+                    } while (cursor.moveToNext());
+                }
+                cursor.close();
+            }
+            closeDb_DatabaseHelper();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return paths;
+    }
+
+    public ArrayList<String> getAllStarredPaths_DatabaseHelper() {
+        ArrayList<String> paths = new ArrayList<>();
+        try {
+            SQLiteDatabase readableDb = getReadableDb_DatabaseHelper();
+            Cursor cursor = readableDb.rawQuery("SELECT path FROM stared_pdfs ORDER BY created_at DESC", null);
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    do {
+                        @SuppressLint("Range")
+                        String path = cursor.getString(cursor.getColumnIndex("path"));
+                        if (path != null && !path.isEmpty()) {
+                            paths.add(path);
+                        }
+                    } while (cursor.moveToNext());
+                }
+                cursor.close();
+            }
+            closeDb_DatabaseHelper();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return paths;
+    }
+
     @Override
-    public void onUpgrade(SQLiteDatabase sQLiteDatabase_DatabaseHelper, int i, int i2) {
-        if (i == 1) {
+    public void onUpgrade(SQLiteDatabase sQLiteDatabase_DatabaseHelper, int oldVersion, int newVersion) {
+        if (oldVersion == 1) {
             sQLiteDatabase_DatabaseHelper.execSQL(
                     "CREATE TABLE IF NOT EXISTS last_opened_page ( _id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE, page_number INTEGER)");
             sQLiteDatabase_DatabaseHelper.execSQL(
                     "CREATE TABLE IF NOT EXISTS bookmarks ( _id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, path TEXT, page_number INTEGER UNIQUE, created_at DATETIME DEFAULT (DATETIME('now','localtime')))");
+        }
+        if (oldVersion < 3) {
+            sQLiteDatabase_DatabaseHelper.execSQL(
+                    "CREATE TABLE IF NOT EXISTS tracked_documents ( _id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE, file_name TEXT, file_type INTEGER, source TEXT, last_accessed_at INTEGER, file_length INTEGER, last_modified INTEGER)");
+            try {
+                sQLiteDatabase_DatabaseHelper.execSQL(
+                        "INSERT OR IGNORE INTO tracked_documents (path, file_name, file_type, source, last_accessed_at, file_length, last_modified) " +
+                                "SELECT path, '', 0, 'OPENED', strftime('%s','now')*1000, 0, 0 FROM history_pdfs");
+            } catch (Exception ignored) {}
         }
     }
 
@@ -245,6 +308,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "CREATE TABLE IF NOT EXISTS last_opened_page ( _id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE, page_number INTEGER)");
         sQLiteDatabase_DatabaseHelper.execSQL(
                 "CREATE TABLE IF NOT EXISTS bookmarks ( _id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, path TEXT, page_number INTEGER UNIQUE, created_at DATETIME DEFAULT (DATETIME('now','localtime')))");
+        sQLiteDatabase_DatabaseHelper.execSQL(
+                "CREATE TABLE IF NOT EXISTS tracked_documents ( _id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE, file_name TEXT, file_type INTEGER, source TEXT, last_accessed_at INTEGER, file_length INTEGER, last_modified INTEGER)");
     }
 
     public synchronized void closeDb_DatabaseHelper() {
@@ -278,7 +343,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public DatabaseHelper(Context context2_DatabaseHelper) {
-        super(context2_DatabaseHelper, DATABASE_NAME_DatabaseHelper, null, 2);
+        super(context2_DatabaseHelper, DATABASE_NAME_DatabaseHelper, null, 3);
         this.context_DatabaseHelper = context2_DatabaseHelper;
     }
 }

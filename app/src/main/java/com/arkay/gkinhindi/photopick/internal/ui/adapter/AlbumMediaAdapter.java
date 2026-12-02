@@ -23,6 +23,7 @@ import com.arkay.gkinhindi.photopick.internal.entity.Item;
 import com.arkay.gkinhindi.photopick.internal.entity.SelectionSpec;
 import com.arkay.gkinhindi.photopick.internal.model.SelectedItemCollection;
 import com.arkay.gkinhindi.photopick.internal.ui.widget.CheckView;
+import com.arkay.gkinhindi.photopick.internal.ui.widget.DragSelectTouchListener;
 import com.arkay.gkinhindi.photopick.internal.ui.widget.MediaGrid;
 
 public class AlbumMediaAdapter extends RecyclerViewCursorAdapter<RecyclerView.ViewHolder> implements MediaGrid.OnMediaGridClickListener {
@@ -35,6 +36,13 @@ public class AlbumMediaAdapter extends RecyclerViewCursorAdapter<RecyclerView.Vi
     private OnMediaClickListener mOnMediaClickListener;
     private final RecyclerView mRecyclerView;
     private int mImageResize;
+
+    /*
+     * START OF NEW CODE: DragSelectTouchListener reference
+     * Why we use this:
+     * Used to trigger drag-to-select continuous brush mode when an image thumbnail is long-pressed.
+     */
+    private DragSelectTouchListener mDragSelectTouchListener;
 
     public AlbumMediaAdapter(Context context, SelectedItemCollection selectedCollection, RecyclerView recyclerView) {
         super(null);
@@ -162,6 +170,62 @@ public class AlbumMediaAdapter extends RecyclerViewCursorAdapter<RecyclerView.Vi
     @Override
     public void onItemSelected(ImageView thumbnail, Item item, RecyclerView.ViewHolder holder) {
         updateSelectedItem(item, holder);
+    }
+
+    /*
+     * START OF NEW CODE: onThumbnailLongClicked
+     * Why we use this:
+     * When the user long-presses an image thumbnail, starts the drag selection mode on DragSelectTouchListener.
+     */
+    @Override
+    public boolean onThumbnailLongClicked(ImageView thumbnail, Item item, RecyclerView.ViewHolder holder) {
+        if (mDragSelectTouchListener != null) {
+            mDragSelectTouchListener.startDragSelection(holder.getAdapterPosition());
+            return true;
+        }
+        return false;
+    }
+
+    /*
+     * START OF NEW CODE: selectItemAtPosition for drag-to-select gesture
+     * Why we use this:
+     * Continuously selects each image brushed over during drag selection without breaking
+     * any existing validation, format checks, or the 9-image maximum limit.
+     */
+    public boolean selectItemAtPosition(int position) {
+        if (position < 0 || position >= getItemCount()) {
+            return false;
+        }
+        Cursor cursor = getCursor();
+        if (cursor == null || cursor.isClosed() || !cursor.moveToPosition(position)) {
+            return false;
+        }
+        Item item = Item.valueOf(cursor);
+        if (item.isCapture()) {
+            return false;
+        }
+
+        // If already selected, leave it selected
+        if (mSelectedCollection.isSelected(item)) {
+            return true;
+        }
+
+        // Validate limits (e.g. max 9) and acceptability
+        if (assertAddSelection(mRecyclerView.getContext(), item)) {
+            mSelectedCollection.add(item);
+            notifyCheckStateChanged();
+            return true;
+        }
+        return false;
+    }
+
+    /*
+     * START OF NEW CODE: setDragSelectTouchListener
+     * Why we use this:
+     * Connects the DragSelectTouchListener with this adapter.
+     */
+    public void setDragSelectTouchListener(DragSelectTouchListener listener) {
+        this.mDragSelectTouchListener = listener;
     }
 
     private void updateSelectedItem(Item item, RecyclerView.ViewHolder holder) {

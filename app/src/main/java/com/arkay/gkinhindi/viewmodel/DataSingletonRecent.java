@@ -36,8 +36,13 @@ public class DataSingletonRecent {
     }
 
     public void refresh(android.content.Context context) {
+        if (context == null) return;
         recentDocuments.clear();
         recentDocuments.addAll(com.arkay.gkinhindi.database.DatabaseHelper.getInstance(context).getRecentDocuments_DatabaseHelper());
-        recentDocumentsLiveData.setValue(recentDocuments);
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            recentDocumentsLiveData.setValue(recentDocuments);
+        } else {
+            recentDocumentsLiveData.postValue(recentDocuments);
+        }
     }
 }

@@ -21,6 +21,7 @@ import com.arkay.gkinhindi.photopick.internal.entity.SelectionSpec;
 import com.arkay.gkinhindi.photopick.internal.model.AlbumMediaCollection;
 import com.arkay.gkinhindi.photopick.internal.model.SelectedItemCollection;
 import com.arkay.gkinhindi.photopick.internal.ui.adapter.AlbumMediaAdapter;
+import com.arkay.gkinhindi.photopick.internal.ui.widget.DragSelectTouchListener;
 import com.arkay.gkinhindi.photopick.internal.ui.widget.MediaGridInset;
 import com.arkay.gkinhindi.photopick.internal.utils.UIUtils;
 
@@ -92,6 +93,22 @@ public class MediaSelectionFragment extends Fragment implements
         int spacing = getResources().getDimensionPixelSize(R.dimen.media_grid_spacing);
         mRecyclerView.addItemDecoration(new MediaGridInset(spanCount, spacing, false));
         mRecyclerView.setAdapter(mAdapter);
+
+        /*
+         * START OF NEW CODE: Setup DragSelectTouchListener
+         * Why we use this:
+         * Attaches a drag-to-select touch listener to the RecyclerView so users can long-press
+         * an image and drag across other images to select them continuously like a selection brush.
+         */
+        DragSelectTouchListener dragSelectTouchListener = new DragSelectTouchListener(getContext(), new DragSelectTouchListener.OnDragSelectListener() {
+            @Override
+            public void onSelectIndex(int position) {
+                mAdapter.selectItemAtPosition(position);
+            }
+        });
+        mRecyclerView.addOnItemTouchListener(dragSelectTouchListener);
+        mAdapter.setDragSelectTouchListener(dragSelectTouchListener);
+
         mAlbumMediaCollection.onCreate(getActivity(), this);
         mAlbumMediaCollection.load(album, selectionSpec.capture);
     }

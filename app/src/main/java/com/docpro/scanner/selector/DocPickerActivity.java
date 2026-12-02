@@ -73,6 +73,12 @@ public class DocPickerActivity extends AppCompatActivity implements PdfSelection
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fetchFilesAsync();
+    }
+
     private void configureToolbar() {
         Toolbar topToolbar = findViewById(R.id.toolbar_doc_picker);
         ivBack = findViewById(R.id.iv_back);

@@ -73,4 +73,20 @@
         app:layout_constraintHorizontal_bias="1"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/operateDescTv" />
+   <!-- <com.arkay.gkinhindi.ui.customviews.HorizontalProgressBar
+        android:id="@+id/progressbar"
+        android:layout_width="0dp"
+        android:layout_height="10dp"
+        android:layout_marginStart="40dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="40dp"
+        android:progress="0"
+        app:hpb_colorProgressStart="@color/export_process_start"
+        app:hpb_colorProcessMedium="@color/export_process_medium"
+        app:hpb_colorProgressEnd="@color/export_process_end"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/operateDescTv" />-->
 </androidx.constraintlayout.motion.widget.MotionLayout>

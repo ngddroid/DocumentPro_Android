@@ -3,6 +3,8 @@ package com.artifex.sonui;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,6 +16,7 @@ import com.arkay.gkinhindi.Constants;
 import com.artifex.solib.SODoc;
 import com.artifex.solib.SODocSaveListener;
 import com.artifex.sonui.editor.NUIDocView;
+import com.artifex.sonui.editor.PrintHelperPdf;
 import com.artifex.sonui.editor.SODataLeakHandlers;
 import com.artifex.sonui.editor.SOSaveAsComplete;
 import com.artifex.sonui.editor.SOCustomSaveComplete;
@@ -390,9 +393,22 @@ public class SaveAsPdfHandler implements SODataLeakHandlers {
                                     Constants.EXTRA_SELECTED_FILE_NAME,
                                     fileName);
                         }
-                        if (activity instanceof com.artifex.sonui.AppNUIActivity) {
-                            ((com.artifex.sonui.AppNUIActivity) activity).onNewIntent(intent);
+                        if (mNuiDocView != null) {
+                            mNuiDocView.setDocSaved(true);
+                            if (mNuiDocView.getSession() != null && mNuiDocView.getSession().getFileState() != null) {
+                                mNuiDocView.getSession().getFileState().setHasChanges(false);
+                            }
                         }
+                        try {
+                            if (path != null && !path.contains("temp_save_")) {
+                                com.arkay.gkinhindi.database.DatabaseHelper.getInstance(activity).addRecentDocument_DatabaseHelper(path);
+                                File savedFile = new File(path);
+                                if (savedFile.exists() && savedFile.length() > 0) {
+                                    com.arkay.gkinhindi.database.DocumentTracker.getInstance(activity).recordDocument(savedFile, com.arkay.gkinhindi.database.DocumentTracker.SOURCE_PROCESSED);
+                                    com.arkay.gkinhindi.utils.Utils.registerCreatedPdf(activity, savedFile);
+                                }
+                            }
+                        } catch (Exception ignored) {}
                         if (saveAsComplete != null) {
                             saveAsComplete.onComplete(0, path);
                         }
@@ -494,8 +510,90 @@ public class SaveAsPdfHandler implements SODataLeakHandlers {
     }
 
     @Override
-    public void printHandler(SODoc var1) {
+    public void printHandler(final SODoc var1) {
         Log.d(TAG, "printHandler called");
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+
+        String path = null;
+        if (mNuiDocView != null && mNuiDocView.getSession() != null && mNuiDocView.getSession().getFileState() != null) {
+            path = mNuiDocView.getSession().getFileState().getOpenedPath();
+            if (path == null) {
+                path = mNuiDocView.getSession().getFileState().getUserPath();
+            }
+        }
+
+        if (path != null && path.toLowerCase().endsWith(".pdf")) {
+            File pdfFile = new File(path);
+            if (pdfFile.exists() && pdfFile.canRead()) {
+                com.arkay.gkinhindi.docHelper.PdfPrintUtils.printPdf_Utils(activity, Uri.fromFile(pdfFile));
+                return;
+            }
+        }
+
+        boolean isImage = (path != null && (path.toLowerCase().endsWith(".png") || path.toLowerCase().endsWith(".jpg") 
+                || path.toLowerCase().endsWith(".jpeg") || path.toLowerCase().endsWith(".gif") 
+                || path.toLowerCase().endsWith(".bmp") || path.toLowerCase().endsWith(".webp")));
+        if (isImage) {
+            try {
+                PrintHelperPdf.setPrinting(false);
+                File imgFile = new File(path);
+                Bitmap bitmap = null;
+                if (imgFile.exists() && imgFile.canRead()) {
+                    bitmap = BitmapFactory.decodeFile(imgFile.getAbsolutePath());
+                }
+                final Bitmap bmp = bitmap;
+                final File finalImgFile = imgFile;
+                activity.runOnUiThread(() -> {
+                    try {
+                        androidx.print.PrintHelper printHelper = new androidx.print.PrintHelper(activity);
+                        printHelper.setScaleMode(androidx.print.PrintHelper.SCALE_MODE_FIT);
+                        if (bmp != null) {
+                            printHelper.printBitmap(finalImgFile.getName(), bmp);
+                        } else {
+                            printHelper.printBitmap(finalImgFile.getName(), Uri.fromFile(finalImgFile));
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        Toast.makeText(activity, "Error printing image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+                return;
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        boolean isTxt = (path != null && path.toLowerCase().endsWith(".txt"));
+        if (isTxt) {
+            Log.d(TAG, "printHandler: printing TXT via PdfPrintUtils.printTxt_Utils for path: " + path);
+            com.arkay.gkinhindi.docHelper.PdfPrintUtils.printTxt_Utils(activity, Uri.fromFile(new File(path)));
+            return;
+        }
+
+        if (var1 != null) {
+            final File tempPdf = new File(activity.getCacheDir(), "print_temp_" + System.currentTimeMillis() + ".pdf");
+            var1.b(tempPdf.getAbsolutePath(), true, new SODocSaveListener() {
+                @Override
+                public void onComplete(int result, int error) {
+                    if (result == 0 && tempPdf.exists()) {
+                        activity.runOnUiThread(() -> {
+                            com.arkay.gkinhindi.docHelper.PdfPrintUtils.printPdf_Utils(activity, Uri.fromFile(tempPdf));
+                        });
+                    } else {
+                        activity.runOnUiThread(() -> {
+                            Toast.makeText(activity, "Unable to prepare document for printing", Toast.LENGTH_SHORT).show();
+                        });
+                    }
+                }
+            });
+        } else if (path != null) {
+            File docFile = new File(path);
+            if (docFile.exists()) {
+                com.arkay.gkinhindi.docHelper.PdfPrintUtils.printPdf_Utils(activity, Uri.fromFile(docFile));
+            }
+        }
     }
 
     @Override
