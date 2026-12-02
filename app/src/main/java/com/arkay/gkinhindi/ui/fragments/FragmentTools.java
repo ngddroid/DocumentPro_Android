@@ -426,7 +426,7 @@ public class FragmentTools extends Fragment {
                     .restrictOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
                     .thumbnailScale(0.85f)
                     .imageEngine(new GlideEngineManager())
-                    .showPreview(false) // Default is `true`
+                    .showPreview(true)
                     .forResult(11);
 
         } else if (toolType == Constants.TOOL_PDF_TO_PHOTO) {

@@ -10,11 +10,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.hjq.language.MultiLanguages;
 import com.arkay.gkinhindi.Constants;
+import com.arkay.gkinhindi.LocaleManagerHelper;
 import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.PreferenceUtils;
 import com.arkay.gkinhindi.adapter_reader.LanguagePickerDialogAdapter;
 import com.arkay.gkinhindi.model_reader.LanguageModel;
-import com.arkay.gkinhindi.ui.activities.SplashScreenActivity;
+import com.arkay.gkinhindi.ui.activities.MainActivity;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -43,13 +44,18 @@ public class LanguageSelectionDialog extends Dialog {
             loadingDialog.show();
             view1.setEnabled(false);
 
+            String langKey = Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel();
             PreferenceUtils.getInstance(this.context).setBoolean(Constants.PREF_LANGUAGE_SET, true);
             PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_NAME, Constants.createArrayLanguage().get(selectedLanguageIndex).getNameLanguage_LanModel());
-            PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_KEY, Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel());
+            PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_KEY, langKey);
             PreferenceUtils.getInstance(this.context).setInt(Constants.PREF_LANGUAGE_NUMBER, selectedLanguageIndex);
-            Intent refresh = new Intent(this.context, SplashScreenActivity.class);
+
+            LocaleManagerHelper.applyLocale(this.context, langKey);
+            LocaleManagerHelper.applyLocale(this.context.getApplicationContext(), langKey);
+            MultiLanguages.setAppLanguage(this.context, new Locale(langKey));
+
+            Intent refresh = new Intent(this.context, MainActivity.class);
             refresh.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
-            MultiLanguages.setAppLanguage(context, new Locale(Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel()));
 
             view1.postDelayed(() -> {
                 if (loadingDialog != null && loadingDialog.isShowing()) {

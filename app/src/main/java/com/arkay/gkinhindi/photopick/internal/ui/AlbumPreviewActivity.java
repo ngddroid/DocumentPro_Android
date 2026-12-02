@@ -39,9 +39,13 @@ public class AlbumPreviewActivity extends BasePreviewActivity implements
 
         Item item = getIntent().getParcelableExtra(EXTRA_ITEM);
         if (mSpec.countable) {
-            mCheckView.setCheckedNum(mSelectedCollection.checkedNumOf(item));
+            int checkedNum = mSelectedCollection.checkedNumOf(item);
+            mCheckView.setCheckedNum(checkedNum);
+            mCheckView.setEnabled(checkedNum > 0 || !mSelectedCollection.maxSelectableReached());
         } else {
-            mCheckView.setChecked(mSelectedCollection.isSelected(item));
+            boolean checked = mSelectedCollection.isSelected(item);
+            mCheckView.setChecked(checked);
+            mCheckView.setEnabled(checked || !mSelectedCollection.maxSelectableReached());
         }
     }
 
@@ -53,9 +57,15 @@ public class AlbumPreviewActivity extends BasePreviewActivity implements
 
     @Override
     public void onAlbumMediaLoad(Cursor cursor) {
+        if (cursor == null || mIsAlreadySetPosition) {
+            return;
+        }
         List<Item> items = new ArrayList<>();
         while (cursor.moveToNext()) {
-            items.add(Item.valueOf(cursor));
+            Item item = Item.valueOf(cursor);
+            if (!item.isCapture()) {
+                items.add(item);
+            }
         }
 //        cursor.close();
 
@@ -66,14 +76,15 @@ public class AlbumPreviewActivity extends BasePreviewActivity implements
         PreviewPagerAdapter adapter = (PreviewPagerAdapter) mPager.getAdapter();
         adapter.addAll(items);
         adapter.notifyDataSetChanged();
-        if (!mIsAlreadySetPosition) {
-            //onAlbumMediaLoad is called many times..
-            mIsAlreadySetPosition = true;
-            Item selected = getIntent().getParcelableExtra(EXTRA_ITEM);
-            int selectedIndex = items.indexOf(selected);
-            mPager.setCurrentItem(selectedIndex, false);
-            mPreviousPos = selectedIndex;
+        mIsAlreadySetPosition = true;
+        Item selected = getIntent().getParcelableExtra(EXTRA_ITEM);
+        int selectedIndex = items.indexOf(selected);
+        if (selectedIndex < 0) {
+            selectedIndex = 0;
         }
+        mPager.setCurrentItem(selectedIndex, false);
+        mPreviousPos = selectedIndex;
+        tvNumberPhoto.setText((selectedIndex + 1) + "/" + adapter.getCount());
     }
 
     @Override

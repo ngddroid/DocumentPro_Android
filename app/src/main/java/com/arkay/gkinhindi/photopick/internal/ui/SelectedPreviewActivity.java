@@ -32,6 +32,9 @@ public class SelectedPreviewActivity extends BasePreviewActivity {
             mCheckView.setChecked(true);
         }
         mPreviousPos = 0;
+        if (!selected.isEmpty()) {
+            tvNumberPhoto.setText("1/" + mAdapter.getCount());
+        }
 //        updateSize(selected.get(0));
     }
 

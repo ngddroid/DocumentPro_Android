@@ -38,7 +38,6 @@ public class OnBoardActivity extends AppCompatActivity {
     public final ArrayList<View> listView = new ArrayList<>();
     public LinearLayout nextButtonLayout;
     public AppCompatTextView nextButtonText;
-    public LinearLayout prevButtonLayout;
     public View viewGuide1;
     public View viewGuide2;
     public View viewGuide3;
@@ -154,7 +153,6 @@ public class OnBoardActivity extends AppCompatActivity {
         onboardingViewPager = findViewById(R.id.guide_vp);
         this.nextButtonLayout = findViewById(R.id.next_layout);
         this.nextButtonText = findViewById(R.id.next_start_tv);
-        this.prevButtonLayout = findViewById(R.id.prev_layout);
         LayoutInflater from = LayoutInflater.from(this);
 
         this.viewGuide1 = from.inflate(R.layout.layout_on_boarding1, onboardingViewPager, false);
@@ -250,10 +248,6 @@ public class OnBoardActivity extends AppCompatActivity {
 
         if (nextButtonLayout != null) {
             nextButtonLayout.setOnClickListener(v -> navigateNext());
-        }
-
-        if (prevButtonLayout != null) {
-            prevButtonLayout.setOnClickListener(v -> navigatePrevious());
         }
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -389,7 +383,6 @@ public class OnBoardActivity extends AppCompatActivity {
         if (currentView == viewFullAd1 || currentView == viewFullAd2) {
             if (bottomContainer != null) bottomContainer.setVisibility(View.VISIBLE);
             if (adContainer != null) adContainer.setVisibility(View.GONE);
-            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
             return;
         }
@@ -406,19 +399,16 @@ public class OnBoardActivity extends AppCompatActivity {
             updateIndicator(this.indicator1, true);
             updateIndicator(this.indicator2, false);
             updateIndicator(this.indicator3, false);
-            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.GONE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
         } else if (currentView == viewGuide2) {
             updateIndicator(this.indicator1, false);
             updateIndicator(this.indicator2, true);
             updateIndicator(this.indicator3, false);
-            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
         } else if (currentView == viewGuide3) {
             updateIndicator(this.indicator1, false);
             updateIndicator(this.indicator2, false);
             updateIndicator(this.indicator3, true);
-            if (prevButtonLayout != null) prevButtonLayout.setVisibility(View.VISIBLE);
             if (nextButtonText != null) nextButtonText.setText(R.string.action_get_start);
         }
     }

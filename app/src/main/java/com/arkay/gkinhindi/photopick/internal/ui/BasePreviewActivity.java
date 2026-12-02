@@ -1,11 +1,8 @@
 
 package com.arkay.gkinhindi.photopick.internal.ui;
 
-import static com.arkay.gkinhindi.photopick.ui.MatisseActivity.EXTRA_RESULT_SELECTION;
-import static com.arkay.gkinhindi.photopick.ui.MatisseActivity.EXTRA_RESULT_SELECTION_PATH;
-
+import android.app.Activity;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -29,9 +26,6 @@ import com.arkay.gkinhindi.photopick.internal.model.SelectedItemCollection;
 import com.arkay.gkinhindi.photopick.internal.ui.adapter.PreviewPagerAdapter;
 import com.arkay.gkinhindi.photopick.internal.ui.widget.CheckView;
 import com.arkay.gkinhindi.photopick.listener.OnFragmentInteractionListener;
-import com.docpro.scanner.media.MediaSorterActivity;
-
-import java.util.ArrayList;
 
 public abstract class BasePreviewActivity extends AppCompatActivity implements View.OnClickListener,
         ViewPager.OnPageChangeListener, OnFragmentInteractionListener {
@@ -101,7 +95,7 @@ public abstract class BasePreviewActivity extends AppCompatActivity implements V
         mCheckView.setCountable(mSpec.countable);
         mCheckView.setOnClickListener(this);
         updateApplyButton();
-        tvNumberPhoto.setText(mPager.getCurrentItem() + 1 + "/");
+        tvNumberPhoto.setText("");
 
     }
 
@@ -126,6 +120,9 @@ public abstract class BasePreviewActivity extends AppCompatActivity implements V
         } else if (v.getId() == R.id.act_picker_img_pre_back) {
             onBackPressed();
         } else if (v.getId() == R.id.btnSelect || v.getId() == R.id.check_view) {
+            if (mAdapter == null || mAdapter.getCount() == 0) {
+                return;
+            }
             Item item = mAdapter.getMediaItem(mPager.getCurrentItem());
             if (mSelectedCollection.isSelected(item)) {
                 mSelectedCollection.remove(item);
@@ -214,24 +211,11 @@ public abstract class BasePreviewActivity extends AppCompatActivity implements V
     }
 
     protected void sendBackResult(boolean apply) {
-        // Intent intent = new Intent();
-        // intent.putExtra(EXTRA_RESULT_BUNDLE,
-        // mSelectedCollection.getDataWithBundle());
-        // intent.putExtra(EXTRA_RESULT_APPLY, apply);
-        // intent.putExtra(EXTRA_RESULT_ORIGINAL_ENABLE, mOriginalEnable);
-        // setResult(Activity.RESULT_OK, intent);
-        Intent result = new Intent(this, MediaSorterActivity.class);
-        ArrayList<Uri> selectedUris = (ArrayList<Uri>) mSelectedCollection.asListOfUri();
-        result.putParcelableArrayListExtra(EXTRA_RESULT_SELECTION, selectedUris);
-        ArrayList<String> selectedPaths = (ArrayList<String>) mSelectedCollection.asListOfString();
-        result.putStringArrayListExtra(EXTRA_RESULT_SELECTION_PATH, selectedPaths);
-        result.putExtra(EXTRA_RESULT_ORIGINAL_ENABLE, mOriginalEnable);
-        if (!selectedUris.isEmpty()) {
-            startActivity(result);
-            finish();
-        } else {
-            finish();
-        }
+        Intent intent = new Intent();
+        intent.putExtra(EXTRA_RESULT_BUNDLE, mSelectedCollection.getDataWithBundle());
+        intent.putExtra(EXTRA_RESULT_APPLY, apply);
+        intent.putExtra(EXTRA_RESULT_ORIGINAL_ENABLE, mOriginalEnable);
+        setResult(Activity.RESULT_OK, intent);
     }
 
     private boolean assertAddSelection(Item item) {

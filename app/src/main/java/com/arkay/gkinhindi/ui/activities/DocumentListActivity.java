@@ -34,6 +34,7 @@ import com.arkay.gkinhindi.adapter_reader.FileListAdapter;
 
 import com.arkay.gkinhindi.clickListener.DocClickListener;
 import com.arkay.gkinhindi.clickListener.SortingListener;
+import com.arkay.gkinhindi.database.DocumentTracker;
 import com.arkay.gkinhindi.model_reader.DocumentModel;
 import com.arkay.gkinhindi.ui.customviews.EmptyStateRecyclerView;
 import com.arkay.gkinhindi.utils.AdsUtils;
@@ -114,19 +115,22 @@ public class DocumentListActivity extends ActivityBase implements DocClickListen
                     uris.add(data.getData());
                 }
 
-                File firstOpenedFile = null;
+                boolean hasAddedFile = false;
                 for (Uri uri : uris) {
                     File file = Utils.copyUriToLocalFile(DocumentListActivity.this, uri);
                     if (file != null && file.exists() && file.length() > 0) {
-                        if (firstOpenedFile == null) {
-                            firstOpenedFile = file;
-                        }
+                        DocumentTracker.getInstance(DocumentListActivity.this)
+                                .recordDocument(file, DocumentTracker.SOURCE_PROCESSED);
+                        hasAddedFile = true;
                     }
                 }
 
-                if (firstOpenedFile != null) {
-                    final File toOpen = firstOpenedFile;
-                    runOnUiThread(() -> Utils.openFile(DocumentListActivity.this, toOpen));
+                if (hasAddedFile) {
+                    runOnUiThread(() -> {
+                        if (selectedFileType != null) {
+                            loadDocuments(selectedFileType);
+                        }
+                    });
                 }
             });
         }

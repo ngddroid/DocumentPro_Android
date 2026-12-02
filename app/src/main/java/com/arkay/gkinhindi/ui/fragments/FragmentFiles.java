@@ -511,7 +511,7 @@ public class FragmentFiles extends Fragment implements View.OnClickListener {
                     .restrictOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
                     .thumbnailScale(0.85f)
                     .imageEngine(new GlideEngineManager())
-                    .showPreview(false)
+                    .showPreview(true)
                     .forResult(11);
         } else if (idView == R.id.card_home_compress || idView == R.id.card_compress_pdf) {
             if (!Utils.checkPermission(activityContext)) {

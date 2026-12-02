@@ -41,6 +41,7 @@ import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.adapter_reader.FilePickerAdapter;
 
 import com.arkay.gkinhindi.database.DatabaseHelper;
+import com.arkay.gkinhindi.database.DocumentTracker;
 import com.arkay.gkinhindi.AppExecutor.FavoriteRemovalExecutor;
 import com.arkay.gkinhindi.clickListener.OnItemSelectListener;
 import com.arkay.gkinhindi.clickListener.OnConfirmClickListener;
@@ -295,22 +296,18 @@ public class SelectDocumentActivity extends ActivityBase implements View.OnClick
                     uris.add(data.getData());
                 }
 
-                File firstOpenedFile = null;
+                boolean hasAddedFile = false;
                 for (Uri uri : uris) {
                     File file = Utils.copyUriToLocalFile(SelectDocumentActivity.this, uri);
                     if (file != null && file.exists() && file.length() > 0) {
-                        if (firstOpenedFile == null) {
-                            firstOpenedFile = file;
-                        }
+                        DocumentTracker.getInstance(SelectDocumentActivity.this)
+                                .recordDocument(file, DocumentTracker.SOURCE_PROCESSED);
+                        hasAddedFile = true;
                     }
                 }
 
-                if (firstOpenedFile != null) {
-                    final File toOpen = firstOpenedFile;
-                    runOnUiThread(() -> {
-                        Utils.openFile(SelectDocumentActivity.this, toOpen);
-                        loadDocuments();
-                    });
+                if (hasAddedFile) {
+                    runOnUiThread(this::loadDocuments);
                 }
             }).start();
         }

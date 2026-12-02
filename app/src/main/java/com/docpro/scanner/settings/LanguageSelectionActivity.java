@@ -98,9 +98,6 @@ public class LanguageSelectionActivity extends ActivityBase {
             }
 
             Intent restartIntent = new Intent(LanguageSelectionActivity.this, nextActivity);
-            if (nextActivity == MainActivity.class) {
-                restartIntent.putExtra("EXTRA_START_TAB", 2); // Return to Settings in new language
-            }
             restartIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
 
             v.postDelayed(() -> {
