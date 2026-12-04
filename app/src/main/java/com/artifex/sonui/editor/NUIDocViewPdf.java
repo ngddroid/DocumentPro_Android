@@ -1920,7 +1920,10 @@ public class NUIDocViewPdf extends NUIDocView {
         DocPdfView var1 = this.getPdfDocView();
         this.updateSaveUIAppearance();
         this.updateUndoUIAppearance();
-        SOSelectionLimits var2 = this.getDocView().getSelectionLimits();
+        if (!this.isDocViewReady() || var1 == null || this.getDoc() == null) {
+            return;
+        }
+        SOSelectionLimits var2 = var1.getSelectionLimits();
         if (var2 != null && var2.getIsActive()) {
             var2.getIsCaret();
         }

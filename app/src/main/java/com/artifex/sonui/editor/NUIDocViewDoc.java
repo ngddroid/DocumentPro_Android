@@ -53,8 +53,14 @@ public class NUIDocViewDoc extends NUIDocView {
 
     @Override
     protected void updateReviewUIAppearance() {
-        SODoc var1 = this.getDocView().getDoc();
-        var1.selectionIsReviewable();
+        DocView docView = this.getDocView();
+        if (!hasActiveDocView(docView, this.mFinished)) {
+            return;
+        }
+        SODoc var1 = docView.getDoc();
+        if (var1 != null) {
+            var1.selectionIsReviewable();
+        }
     }
 
 }

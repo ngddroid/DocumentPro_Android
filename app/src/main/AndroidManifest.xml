@@ -164,7 +164,7 @@
         <activity
             android:name="com.artifex.sonui.ChoosePathActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/ActivityDialog"
             android:windowSoftInputMode="stateHidden" />
         <activity

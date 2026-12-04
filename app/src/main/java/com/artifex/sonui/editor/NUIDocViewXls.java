@@ -154,7 +154,7 @@ public class NUIDocViewXls extends NUIDocView {
                 }
 
                 var6.insertEditText(var8);
-                var6.copyEditTextToCell();
+                NUIDocViewXls.this.copyEditTextToCellSafely(var6);
             }
         });
         var2.setOnDismissListener(new OnDismissListener() {
@@ -172,9 +172,13 @@ public class NUIDocViewXls extends NUIDocView {
 
     private void setUpSheetBar() {
         final LinearLayout llSheetBar = this.findViewById(R.id.excel_sheets_bar);
+        SODoc doc = this.getDoc();
+        if (llSheetBar == null || doc == null) {
+            return;
+        }
         llSheetBar.removeAllViews();
         SheetTab2.setEditingEbabled(this.mConfigOptions.c());
-        int var2 = this.getDoc().r();
+        int var2 = doc.r();
         final Activity mActivity = this.activity();
         int var4 = 1;
 
@@ -198,7 +202,10 @@ public class NUIDocViewXls extends NUIDocView {
                 return;
             }
 
-            DocExcelView var6 = (DocExcelView) this.getDocView();
+            DocExcelView var6 = this.getExcelDocView();
+            if (var6 == null) {
+                return;
+            }
             int var7 = var4 - 1;
             final String var10 = var6.getPageTitle(var7);
             SheetTab2 var8 = new SheetTab2(mActivity);
@@ -333,32 +340,70 @@ public class NUIDocViewXls extends NUIDocView {
 
     }
 
+    private DocExcelView getExcelDocView() {
+        DocView docView = this.getDocView();
+        return (docView instanceof DocExcelView) ? (DocExcelView) docView : null;
+    }
+
+    static boolean shouldScrollCellAboveKeyboard(DocView docView, boolean finished) {
+        return !finished && docView instanceof DocExcelView;
+    }
+
+    static boolean canCopyEditTextToCell(DocView docView, boolean isViewFinished) {
+        return !isViewFinished
+                && docView instanceof DocExcelView
+                && !docView.finished()
+                && docView.getDoc() != null;
+    }
+
+    private boolean copyEditTextToCellSafely(DocExcelView excelView) {
+        return canCopyEditTextToCell(excelView, this.mFinished) && excelView.copyEditTextToCell();
+    }
+
+    private void scrollSelectedCellAboveKeyboardIfReady() {
+        DocView docView = this.getDocView();
+        if (shouldScrollCellAboveKeyboard(docView, this.mFinished)) {
+            ((DocExcelView) docView).scrollSelectedCellAboveKeyboard();
+        }
+    }
+
     private void e() {
-        SOSelectionTableRange var1 = this.getDoc().selectionTableRange();
+        SODoc doc = this.getDoc();
+        if (doc == null) {
+            return;
+        }
+        SOSelectionTableRange var1 = doc.selectionTableRange();
         if (var1 != null && var1.rowCount() == 1 && var1.columnCount() == 1) {
-            String var2 = this.getDoc().getSelectionAsText();
-            ((DocExcelView) this.getDocView()).setEditText(var2);
+            String var2 = doc.getSelectionAsText();
+            DocExcelView excelView = this.getExcelDocView();
+            if (excelView != null) {
+                excelView.setEditText(var2);
+            }
         }
 
     }
 
     private int getCurrentSheet() {
-        DocExcelView var1 = (DocExcelView) this.getDocView();
+        DocExcelView var1 = this.getExcelDocView();
         return var1 != null ? var1.getCurrentSheet() : 0;
     }
 
     private void setCurrentSheet(int var1) {
+        SODoc doc = this.getDoc();
+        if (doc == null) {
+            return;
+        }
         if (var1 != this.getCurrentSheet()) {
-            DocExcelView var2 = (DocExcelView) this.getDocView();
+            DocExcelView var2 = this.getExcelDocView();
             if (var2 != null) {
-                var2.copyEditTextToCell();
-                this.getDoc().clearSelection();
+                this.copyEditTextToCellSafely(var2);
+                doc.clearSelection();
                 var2.setEditText("");
             }
         }
 
         LinearLayout var7 = this.findViewById(R.id.excel_sheets_bar);
-        int var3 = this.getDoc().r();
+        int var3 = doc.r();
 
         for (int var4 = 0; var4 < var3; ++var4) {
             View var5 = var7.getChildAt(var4);
@@ -373,7 +418,10 @@ public class NUIDocViewXls extends NUIDocView {
             }
         }
 
-        ((DocExcelView) this.getDocView()).setCurrentSheet(var1);
+        DocExcelView excelView = this.getExcelDocView();
+        if (excelView != null) {
+            excelView.setCurrentSheet(var1);
+        }
         this.onSelectionChanged();
         this.setPageNumberText();
     }
@@ -419,13 +467,23 @@ public class NUIDocViewXls extends NUIDocView {
 
     public void doCut() {
         super.doCut();
-        ((DocExcelView) this.getDocView()).setEditText("");
+        DocExcelView excelView = this.getExcelDocView();
+        if (excelView != null) {
+            excelView.setEditText("");
+        }
     }
 
     public void doPaste() {
         super.doPaste();
-        String var1 = this.getDoc().getSelectionAsText();
-        ((DocExcelView) this.getDocView()).setEditText(var1);
+        SODoc doc = this.getDoc();
+        if (doc == null) {
+            return;
+        }
+        String var1 = doc.getSelectionAsText();
+        DocExcelView excelView = this.getExcelDocView();
+        if (excelView != null) {
+            excelView.setEditText(var1);
+        }
     }
 
     public void doRedo() {
@@ -561,61 +619,65 @@ public class NUIDocViewXls extends NUIDocView {
     }
 
     public void onShowKeyboard(final boolean z2) {
-        if (isActivityActive() && getPageCount() > 0) {
-            this.keyboardShown = z2;
-            onShowKeyboardPreventPush();
-            DocView docView = getDocView();
-            if (docView != null) {
-                docView.onShowKeyboard(z2);
-            }
-            if (isLandscapePhone()) {
-                showUI(!z2);
-                if (z2) {
-                    requestLayout();
-                    final ViewTreeObserver viewTreeObserver = getViewTreeObserver();
+        if (!isActivityActive() || getPageCount() <= 0 || this.mFinished) {
+            return;
+        }
+        this.keyboardShown = z2;
+        onShowKeyboardPreventPush();
+        DocView docView = getDocView();
+        if (docView != null) {
+            docView.onShowKeyboard(z2);
+        }
+        if (isLandscapePhone()) {
+            showUI(!z2);
+            if (z2) {
+                requestLayout();
+                final ViewTreeObserver viewTreeObserver = getViewTreeObserver();
+                if (viewTreeObserver != null && viewTreeObserver.isAlive()) {
                     viewTreeObserver.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
                         public void onGlobalLayout() {
-                            viewTreeObserver.removeOnGlobalLayoutListener(this);
-                            ((DocExcelView) NUIDocViewXls.this.getDocView()).scrollSelectedCellAboveKeyboard();
+                            if (viewTreeObserver.isAlive()) {
+                                viewTreeObserver.removeOnGlobalLayoutListener(this);
+                            }
+                            scrollSelectedCellAboveKeyboardIfReady();
                         }
                     });
                 }
-            } else if (z2) {
-                ((DocExcelView) getDocView()).scrollSelectedCellAboveKeyboard();
             }
-            d();
-            final ViewTreeObserver viewTreeObserver2 = getViewTreeObserver();
+        } else if (z2) {
+            scrollSelectedCellAboveKeyboardIfReady();
+        }
+        d();
+        final ViewTreeObserver viewTreeObserver2 = getViewTreeObserver();
+        if (viewTreeObserver2 != null && viewTreeObserver2.isAlive()) {
             viewTreeObserver2.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
                 public void onGlobalLayout() {
-                    viewTreeObserver2.removeOnGlobalLayoutListener(this);
-                    DocView docView = NUIDocViewXls.this.getDocView();
-                    if (docView != null) {
-                        docView.onShowKeyboard(z2);
+                    if (viewTreeObserver2.isAlive()) {
+                        viewTreeObserver2.removeOnGlobalLayoutListener(this);
                     }
-                    NUIDocViewXls.this.layoutNow();
+                    if (!NUIDocViewXls.this.mFinished) {
+                        DocView docView = NUIDocViewXls.this.getDocView();
+                        if (docView != null) {
+                            docView.onShowKeyboard(z2);
+                        }
+                        NUIDocViewXls.this.layoutNow();
+                    }
                 }
             });
         }
     }
 
     public void preSave() {
-        if ((DocExcelView) this.getDocView() != null) {
-            ((DocExcelView) this.getDocView()).copyEditTextToCell();
-        }
+        this.copyEditTextToCellSafely(this.getExcelDocView());
     }
 
     protected void prepareToGoBack() {
-        DocView var1 = this.getDocView();
-        if (var1 != null) {
-            if (var1 instanceof DocExcelView) {
-                if (((DocExcelView) var1).copyEditTextToCell()) {
-                    SODocSession var2 = this.getSession();
-                    if (var2 != null) {
-                        SOFileState var3 = var2.getFileState();
-                        if (var3 != null) {
-                            var3.setHasChanges(true);
-                        }
-                    }
+        if (this.copyEditTextToCellSafely(this.getExcelDocView())) {
+            SODocSession var2 = this.getSession();
+            if (var2 != null) {
+                SOFileState var3 = var2.getFileState();
+                if (var3 != null) {
+                    var3.setHasChanges(true);
                 }
             }
         }
@@ -626,8 +688,9 @@ public class NUIDocViewXls extends NUIDocView {
 
     public void setSearchStart() {
         int var1 = this.getCurrentSheet();
-        if (var1 >= 0) {
-            this.getDoc().a(var1, 0.0F, 0.0F);
+        SODoc doc = this.getDoc();
+        if (doc != null && var1 >= 0) {
+            doc.a(var1, 0.0F, 0.0F);
         }
 
     }
@@ -645,7 +708,11 @@ public class NUIDocViewXls extends NUIDocView {
     }
 
     protected void updateEditUIAppearance() {
-        SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
+        DocView docView = this.getDocView();
+        if (docView == null) {
+            return;
+        }
+        SOSelectionLimits var1 = docView.getSelectionLimits();
         boolean var2 = true;
         boolean var4;
         boolean var6;
@@ -692,7 +759,11 @@ public class NUIDocViewXls extends NUIDocView {
 
     protected void updateUIAppearance() {
         super.updateUIAppearance();
-        SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
+        DocView docView = this.getDocView();
+        if (docView == null) {
+            return;
+        }
+        SOSelectionLimits var1 = docView.getSelectionLimits();
         boolean var2;
         boolean var3;
         boolean var4;
@@ -707,7 +778,7 @@ public class NUIDocViewXls extends NUIDocView {
         }
         var2 = var4 || var3;
 //        this.btnAlignOption.setEnabled(var2);
-        this.getDocView().onSelectionChanged();
+        docView.onSelectionChanged();
     }
 
     protected boolean usePagesView() {

@@ -299,6 +299,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     @Override
+    public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Ensure all tables required by the current schema exist while preserving user data.
+        onCreate(db);
+    }
+
+    @Override
     public void onCreate(SQLiteDatabase sQLiteDatabase_DatabaseHelper) {
         sQLiteDatabase_DatabaseHelper.execSQL(
                 "CREATE TABLE IF NOT EXISTS history_pdfs ( _id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE, last_accessed_at DATETIME DEFAULT (DATETIME('now','localtime')))");

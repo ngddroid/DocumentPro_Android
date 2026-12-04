@@ -2949,7 +2949,9 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     protected void hidePages() {
         RelativeLayout var1 = this.findViewById(R.id.pages_container);
         if (var1 != null && var1.getVisibility() != GONE) {
-            this.mDocView.onHidePages();
+            if (this.mDocView != null) {
+                this.mDocView.onHidePages();
+            }
             var1.setVisibility(GONE);
         }
 
@@ -3288,8 +3290,10 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
 
     @Override
     public void onClick(View var1) {
-
-        if (var1 != null) {
+        if (var1 == null || this.mFinished) {
+            return;
+        }
+        {
             if (var1 == this.btnClearSearchText) {
                 NUIDocView.this.edtSearchTextInput.setText("");
                 NUIDocView.this.clearSearchResultHighlight();
@@ -3314,6 +3318,9 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                 }
             }
             if (var1 == this.btnThumbnailTab) {
+                if (!this.isDocViewReady()) {
+                    return;
+                }
                 onSelectionChanged();
                 RelativeLayout thumbnailContainer = this.findViewById(R.id.pages_container);
                 if (thumbnailContainer != null && thumbnailContainer.getVisibility() != VISIBLE) {
@@ -3321,22 +3328,32 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                     if (this.btnRotateTab != null) this.btnRotateTab.setSelected(false);
                     if (this.btnEditTab != null) this.btnEditTab.setSelected(false);
                     if (this.btnSearchTab != null) this.btnSearchTab.setSelected(false);
-                    final int var2 = this.mDocView.getMostVisiblePage();
-                    this.mDocView.onShowPages();
-                    thumbnailContainer.setVisibility(VISIBLE);
-                    final ViewTreeObserver var3 = this.mDocView.getViewTreeObserver();
-                    var3.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
-                        public void onGlobalLayout() {
-                            var3.removeOnGlobalLayoutListener(this);
-                            NUIDocView.this.mDocListPageViews.setCurrentPage(var2);
-                            NUIDocView.this.mDocListPageViews.scrollToPage(var2, false);
-                            NUIDocView.this.mDocListPageViews.fitToColumns();
-                            NUIDocView.this.mDocListPageViews.layoutNow();
+                    if (this.isDocViewReady()) {
+                        final int var2 = this.mDocView.getMostVisiblePage();
+                        this.mDocView.onShowPages();
+                        thumbnailContainer.setVisibility(VISIBLE);
+                        final ViewTreeObserver var3 = this.mDocView.getViewTreeObserver();
+                        if (var3 != null && var3.isAlive()) {
+                            var3.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
+                                public void onGlobalLayout() {
+                                    if (var3.isAlive()) {
+                                        var3.removeOnGlobalLayoutListener(this);
+                                    }
+                                    if (NUIDocView.this.mDocListPageViews != null && !NUIDocView.this.mFinished) {
+                                        NUIDocView.this.mDocListPageViews.setCurrentPage(var2);
+                                        NUIDocView.this.mDocListPageViews.scrollToPage(var2, false);
+                                        NUIDocView.this.mDocListPageViews.fitToColumns();
+                                        NUIDocView.this.mDocListPageViews.layoutNow();
+                                    }
+                                }
+                            });
                         }
-                    });
+                    }
                 } else if (thumbnailContainer != null && thumbnailContainer.getVisibility() != GONE) {
                     if (this.btnThumbnailTab != null) this.btnThumbnailTab.setSelected(false);
-                    this.mDocView.onHidePages();
+                    if (this.mDocView != null) {
+                        this.mDocView.onHidePages();
+                    }
                     thumbnailContainer.setVisibility(GONE);
                 }
                 layoutNow();
@@ -4139,12 +4156,20 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         }
     }
 
+    static boolean hasActiveDocView(DocView docView, boolean isFinished) {
+        return !isFinished && docView != null && !docView.finished();
+    }
+
+    protected boolean isDocViewReady() {
+        return hasActiveDocView(this.getDocView(), this.mFinished);
+    }
+
     public void onSelectionChanged() {
         try {
             SODocSession var1 = this.mSession;
-            if (var1 != null && var1.getDoc() != null && !this.mFinished) {
+            if (var1 != null && var1.getDoc() != null && this.isDocViewReady()) {
                 this.mDocView.onSelectionChanged();
-                if (this.usePagesView() && this.isPageListVisible()) {
+                if (this.usePagesView() && this.isPageListVisible() && this.mDocListPageViews != null) {
                     this.mDocListPageViews.onSelectionChanged();
                 }
 
@@ -4157,7 +4182,8 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
 
     public void onSelectionMonitor() {
         this.onSelectionChanged();
-        if (this.getDocView().getSelectionLimits() == null) {
+        DocView docView = this.getDocView();
+        if (docView == null || docView.getSelectionLimits() == null) {
             this.defocusInputView();
         } else {
             this.focusInputView();
@@ -4167,7 +4193,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
 
     @Override
     public void onShowKeyboard(final boolean var1) {
-        if (this.isActivityActive()) {
+        if (this.isActivityActive() && !this.mFinished) {
             if (this.getPageCount() > 0) {
                 this.keyboardShown = var1;
                 this.onShowKeyboardPreventPush();
@@ -4183,21 +4209,28 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
                 }
 
                 final ViewTreeObserver var3 = this.getViewTreeObserver();
-                var3.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
-                    public void onGlobalLayout() {
-                        var3.removeOnGlobalLayoutListener(this);
-                        DocView var1x = NUIDocView.this.getDocView();
-                        if (var1x != null) {
-                            var1x.onShowKeyboard(var1);
-                        }
+                if (var3 != null && var3.isAlive()) {
+                    var3.addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
+                        public void onGlobalLayout() {
+                            if (var3.isAlive()) {
+                                var3.removeOnGlobalLayoutListener(this);
+                            }
+                            if (NUIDocView.this.mFinished) {
+                                return;
+                            }
+                            DocView var1x = NUIDocView.this.getDocView();
+                            if (var1x != null) {
+                                var1x.onShowKeyboard(var1);
+                            }
 
-                        if (NUIDocView.this.mRunnable != null) {
-                            NUIDocView.this.mRunnable.run();
-                            NUIDocView.this.mRunnable = null;
-                        }
+                            if (NUIDocView.this.mRunnable != null) {
+                                NUIDocView.this.mRunnable.run();
+                                NUIDocView.this.mRunnable = null;
+                            }
 
-                    }
-                });
+                        }
+                    });
+                }
             }
         }
     }
@@ -4234,6 +4267,7 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     public void prefinish() {
         if (!this.mFinished) {
             this.mFinished = true;
+            this.aa = false;
             SODocSession var1 = this.mSession;
             if (var1 != null && var1.getDoc() != null) {
 
@@ -4572,7 +4606,12 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     protected void updateEditUIAppearance() {
-        SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
+        DocView docView = this.getDocView();
+        SODoc var9 = this.getDoc();
+        if (this.mFinished || docView == null || var9 == null) {
+            return;
+        }
+        SOSelectionLimits var1 = docView.getSelectionLimits();
         boolean var2 = true;
         boolean var3;
         boolean var5;
@@ -4594,7 +4633,6 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             var6 = false;
         }
 
-        SODoc var9 = this.mSession.getDoc();
         var3 = var6 && !var9.selectionIsAutoshapeOrImage();
 
         this.btnTextBold.setEnable(var3);
@@ -4663,7 +4701,11 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
     }
 
     protected void updateInsertUIAppearance() {
-        SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
+        DocView docView = this.getDocView();
+        if (this.mFinished || docView == null) {
+            return;
+        }
+        SOSelectionLimits var1 = docView.getSelectionLimits();
         boolean var2;
         var2 = var1 != null && var1.getIsActive() && var1.getIsCaret();
 
@@ -4697,7 +4739,11 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
 
     protected void updateUIAppearance() {
         this.updateSaveUIAppearance();
-        SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
+        DocView docView = this.getDocView();
+        if (!this.isDocViewReady()) {
+            return;
+        }
+        SOSelectionLimits var1 = docView.getSelectionLimits();
         boolean var2 = true;
         boolean var3;
         boolean var4;
@@ -4711,12 +4757,13 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             var5 = false;
             var4 = false;
         }
-        if (this.mConfigOptions.c()) {
+        SODoc doc = this.getDoc();
+        if (this.mConfigOptions.c() && doc != null) {
             this.updateEditUIAppearance();
             this.updateUndoUIAppearance();
-            boolean var6 = this.getDoc().selectionIsAutoshapeOrImage();
+            boolean var6 = doc.selectionIsAutoshapeOrImage();
             var3 = var4 && !var6;
-            long var7 = Math.round(this.mSession.getDoc().getSelectionFontSize());
+            long var7 = Math.round(doc.getSelectionFontSize());
             EditBtn var12;
             if (var3) {
                 var12 = this.btnFontUp;
@@ -4734,11 +4781,11 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             }
             this.btnTextColor.setEnable(var3);
             this.btnTextBg.setEnable(var3);
-            var3 = var4 && this.mSession.getDoc().getSelectionCanBeDeleted();
+            var3 = var4 && doc.getSelectionCanBeDeleted();
             this.btnCut.setEnable(var3);
-            var3 = var4 && this.mSession.getDoc().getSelectionCanBeCopied();
+            var3 = var4 && doc.getSelectionCanBeCopied();
             this.btnCopy.setEnable(var3);
-            if (!var6 && (var5 || var4) && this.mSession.getDoc().J()) {
+            if (!var6 && (var5 || var4) && doc.J()) {
                 var3 = var2;
             } else {
                 var3 = false;

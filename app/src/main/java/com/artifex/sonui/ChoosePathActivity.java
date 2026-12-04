@@ -31,24 +31,76 @@ public class ChoosePathActivity extends BaseActivity {
     public static Uri selectedFolderUri;
 
     private static final int REQUEST_FOLDER_PICK = 5001;
+    private static final String EXTRA_MODE = "extra_mode";
+    private static final String EXTRA_FILE_NAME = "extra_file_name";
 
     /** Reference kept so onActivityResult can call setSelectedFolderPath. */
     private FileBrowser fileBrowser;
+    private boolean isSaveInProgress;
 
     public ChoosePathActivity() {
     }
 
+    static void setCallback(ChoosePathActivity.a callback) {
+        a = callback;
+        d = false;
+    }
+
+    static boolean hasCallback() {
+        return a != null;
+    }
+
+    private static ChoosePathActivity.a takeCallback() {
+        ChoosePathActivity.a callback = a;
+        a = null;
+        return callback;
+    }
+
+    static void dispatchCancelCallback() {
+        ChoosePathActivity.a callback = takeCallback();
+        if (callback != null) {
+            callback.a();
+        }
+    }
+
+    static void dispatchSaveCallback(FileBrowser targetBrowser) {
+        ChoosePathActivity.a callback = takeCallback();
+        if (callback != null) {
+            callback.a(targetBrowser);
+        }
+    }
+
+    private boolean finishIfMissingCallback() {
+        if (hasCallback()) {
+            return false;
+        }
+        // Static callback is lost if the OS killed and recreated the process or launched externally.
+        d = true;
+        android.widget.Toast.makeText(this, "Session expired, please try saving again",
+                android.widget.Toast.LENGTH_SHORT).show();
+        finish();
+        return true;
+    }
+
     public static void a(Activity var0, int var1, boolean var2, ChoosePathActivity.a var3, String var4) {
-        a = var3;
+        if (var0 == null) {
+            return;
+        }
+        setCallback(var3);
         b = var1;
         c = var4;
-        d = false;
-        var0.startActivity(new Intent(var0, ChoosePathActivity.class));
+        Intent intent = new Intent(var0, ChoosePathActivity.class);
+        intent.putExtra(EXTRA_MODE, var1);
+        intent.putExtra(EXTRA_FILE_NAME, var4);
+        var0.startActivity(intent);
     }
 
     public void finish() {
         if (!d) {
-            a.a();
+            d = true;
+            dispatchCancelCallback();
+        } else {
+            a = null;
         }
 
         super.finish();
@@ -56,9 +108,16 @@ public class ChoosePathActivity extends BaseActivity {
 
     protected void onCreate(Bundle var1) {
         super.onCreate(var1);
+        if (finishIfMissingCallback()) {
+            return;
+        }
         this.setContentView(R.layout.choose_path);
         selectedFolderUri = null;
-        String var4 = c;
+        Intent launchIntent = getIntent();
+        int mode = (launchIntent != null && launchIntent.hasExtra(EXTRA_MODE))
+                ? launchIntent.getIntExtra(EXTRA_MODE, b) : b;
+        String var4 = (launchIntent != null && launchIntent.hasExtra(EXTRA_FILE_NAME))
+                ? launchIntent.getStringExtra(EXTRA_FILE_NAME) : c;
         fileBrowser = this.findViewById(R.id.file_browser);
         fileBrowser.a(this, var4);
 
@@ -85,7 +144,7 @@ public class ChoosePathActivity extends BaseActivity {
         });
 
         AppCompatTextView tvSave = this.findViewById(R.id.save_button);
-        if (b == 3) {
+        if (mode == 3) {
             var4 = getString(R.string.editor_copy);
         } else {
             var4 = getString(R.string.editor_save);
@@ -94,48 +153,22 @@ public class ChoosePathActivity extends BaseActivity {
         tvSave.setText(var4);
         tvSave.setOnClickListener(new OnClickListener() {
             public void onClick(View var1) {
-                if (!com.arkay.gkinhindi.utils.Utils.checkPermission(ChoosePathActivity.this)) {
-                    com.arkay.gkinhindi.utils.Utils.askPermission(ChoosePathActivity.this);
-                    return;
-                }
-                AdsUtils.showRewardedAdSave(
-                        ChoosePathActivity.this,
-                        BuildConfig.reward_save_2ID,
-                        BuildConfig.reward_save,
-                        Constants.reward_save_2ID,
-                        Constants.reward_save,
-                        () -> ChoosePathActivity.this.completeSave(fileBrowser)
-                );
+                triggerSaveWithValidation();
             }
         });
 
         this.findViewById(R.id.cancel_button).setOnClickListener(new OnClickListener() {
             public void onClick(View var1) {
                 Utilities.hideKeyboard(ChoosePathActivity.this);
-                ChoosePathActivity.d = true;
                 ChoosePathActivity.this.finish();
-                if (a != null) {
-                    ChoosePathActivity.a.a();
-                }
             }
         });
 
         SOEditText var5 = fileBrowser.getEditText();
         var5.setOnKeyListener(new OnKeyListener() {
             public boolean onKey(View var1, int var2x, KeyEvent var3) {
-                if (var3.getAction() == 0 && var2x == 66) {
-                    if (!com.arkay.gkinhindi.utils.Utils.checkPermission(ChoosePathActivity.this)) {
-                        com.arkay.gkinhindi.utils.Utils.askPermission(ChoosePathActivity.this);
-                        return true;
-                    }
-                    com.arkay.gkinhindi.utils.AdsUtils.showRewardedAdSave(
-                            ChoosePathActivity.this,
-                            com.arkay.gkinhindi.BuildConfig.reward_save_2ID,
-                            com.arkay.gkinhindi.BuildConfig.reward_save,
-                            com.arkay.gkinhindi.Constants.reward_save_2ID,
-                            com.arkay.gkinhindi.Constants.reward_save,
-                            () -> ChoosePathActivity.this.completeSave(fileBrowser)
-                    );
+                if (var3.getAction() == KeyEvent.ACTION_DOWN && var2x == KeyEvent.KEYCODE_ENTER) {
+                    triggerSaveWithValidation();
                     return true;
                 } else {
                     return false;
@@ -145,25 +178,11 @@ public class ChoosePathActivity extends BaseActivity {
 
         var5.setOnEditorActionListener(new SOEditTextOnEditorActionListener() {
             public boolean onEditorAction(SOEditText var1, int var2x, KeyEvent var3) {
-                boolean var4 = true;
                 if (var2x == 6) {
-                    if (!com.arkay.gkinhindi.utils.Utils.checkPermission(ChoosePathActivity.this)) {
-                        com.arkay.gkinhindi.utils.Utils.askPermission(ChoosePathActivity.this);
-                        return true;
-                    }
-                    com.arkay.gkinhindi.utils.AdsUtils.showRewardedAdSave(
-                            ChoosePathActivity.this,
-                            com.arkay.gkinhindi.BuildConfig.reward_save_2ID,
-                            com.arkay.gkinhindi.BuildConfig.reward_save,
-                            com.arkay.gkinhindi.Constants.reward_save_2ID,
-                            com.arkay.gkinhindi.Constants.reward_save,
-                            () -> ChoosePathActivity.this.completeSave(fileBrowser)
-                    );
-                } else {
-                    var4 = false;
+                    triggerSaveWithValidation();
+                    return true;
                 }
-
-                return var4;
+                return false;
             }
         });
     }
@@ -224,18 +243,65 @@ public class ChoosePathActivity extends BaseActivity {
         }
     }
 
-    private void completeSave(final FileBrowser fileBrowser) {
-        if (fileBrowser != null) {
-            android.util.Log.d("ChoosePathActivity", "completeSave: fileName=" + fileBrowser.getFileName());
-            android.util.Log.d("ChoosePathActivity", "completeSave: folder="
-                    + (fileBrowser.getFolderAppFile() != null ? fileBrowser.getFolderAppFile().b() : "null"));
-        } else {
-            android.util.Log.e("ChoosePathActivity", "completeSave: fileBrowser is NULL");
+    private boolean canProceedWithSave(FileBrowser targetBrowser) {
+        if (targetBrowser == null) {
+            return false;
         }
+        String fileName = targetBrowser.getFileName();
+        if (fileName == null || fileName.trim().isEmpty()) {
+            android.widget.Toast.makeText(this, R.string.sodk_editor_invalid_file_name,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (targetBrowser.getFolderAppFile() == null) {
+            Utilities.hideKeyboard(this);
+            android.widget.Toast.makeText(this, "Please select a folder first",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        return true;
+    }
+
+    private void triggerSaveWithValidation() {
+        if (isFinishing() || isDestroyed() || isSaveInProgress) {
+            return;
+        }
+        if (finishIfMissingCallback()) {
+            return;
+        }
+        if (!com.arkay.gkinhindi.utils.Utils.checkPermission(this)) {
+            com.arkay.gkinhindi.utils.Utils.askPermission(this);
+            return;
+        }
+        if (!canProceedWithSave(fileBrowser)) {
+            return;
+        }
+        isSaveInProgress = true;
+        AdsUtils.showRewardedAdSave(
+                this,
+                BuildConfig.reward_save_2ID,
+                BuildConfig.reward_save,
+                Constants.reward_save_2ID,
+                Constants.reward_save,
+                () -> completeSave(fileBrowser)
+        );
+    }
+
+    private void completeSave(final FileBrowser fileBrowser) {
+        isSaveInProgress = false;
+        if (isFinishing() || isDestroyed() || d) {
+            return;
+        }
+        if (!canProceedWithSave(fileBrowser)) {
+            android.util.Log.w("ChoosePathActivity", "completeSave aborted: missing file name or folder");
+            return;
+        }
+        android.util.Log.d("ChoosePathActivity", "completeSave: fileName=" + fileBrowser.getFileName());
+        android.util.Log.d("ChoosePathActivity", "completeSave: folder=" + fileBrowser.getFolderAppFile().b());
         Utilities.hideKeyboard(this);
         d = true;
         try {
-            a.a(fileBrowser);
+            dispatchSaveCallback(fileBrowser);
             finish(); // Close the selection activity after calling the callback
         } catch (Throwable e) {
             android.util.Log.e("ChoosePathActivity", "Error in a.a(fileBrowser)", e);

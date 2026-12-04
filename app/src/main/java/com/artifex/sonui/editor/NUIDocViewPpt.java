@@ -7,6 +7,7 @@ import android.supportv1.v4.content.ContextCompat;
 import android.util.AttributeSet;
 import android.view.View;
 
+import com.artifex.solib.SODoc;
 import com.artifex.solib.SOSelectionLimits;
 import com.artifex.sonui.editor.ShapeDialog.Shape;
 import com.artifex.sonui.editor.ShapeDialog.onSelectShapeListener;
@@ -88,8 +89,11 @@ public class NUIDocViewPpt extends NUIDocView {
 
 
     public void onClickSlideshow() {
-        this.getDoc().clearSelection();
-        this.getDoc().o();
+        SODoc doc = this.getDoc();
+        if (doc != null) {
+            doc.clearSelection();
+            doc.o();
+        }
         if (mSession != null && mSession.getDoc() != null) {
             com.arkay.gkinhindi.ui.activities.CustomSlideShowActivity.setSession(this.mSession);
             Intent intent = new Intent(this.getContext(), com.arkay.gkinhindi.ui.activities.CustomSlideShowActivity.class);
@@ -106,6 +110,9 @@ public class NUIDocViewPpt extends NUIDocView {
     public void onInsertShapeButton(View var1) {
         (new ShapeDialog(this.getContext(), var1, new onSelectShapeListener() {
             public void onSelectShape(Shape var1) {
+                if (!NUIDocViewPpt.this.isDocViewReady() || NUIDocViewPpt.this.getDoc() == null) {
+                    return;
+                }
                 int var2 = NUIDocViewPpt.this.getTargetPageNumber();
                 NUIDocViewPpt var3 = NUIDocViewPpt.this;
                 var3.b = true;
@@ -118,6 +125,10 @@ public class NUIDocViewPpt extends NUIDocView {
 
     public void onSelectionChanged() {
         super.onSelectionChanged();
+        if (!this.isDocViewReady() || this.getDoc() == null) {
+            this.b = false;
+            return;
+        }
         this.updateUIAppearance();
         if (this.b) {
             this.getDocView().scrollSelectionIntoView();
@@ -127,6 +138,9 @@ public class NUIDocViewPpt extends NUIDocView {
     }
 
     public boolean showKeyboard() {
+        if (!this.isDocViewReady() || this.getDoc() == null) {
+            return false;
+        }
         SOSelectionLimits var1 = this.getDocView().getSelectionLimits();
         if (var1 != null && var1.getIsActive() && !this.getDoc().getSelectionCanBeAbsolutelyPositioned()) {
             super.showKeyboard();
@@ -156,6 +170,9 @@ public class NUIDocViewPpt extends NUIDocView {
 
     protected void updateUIAppearance() {
         super.updateUIAppearance();
+        if (!this.isDocViewReady() || this.getDoc() == null) {
+            return;
+        }
         boolean var1 = this.getDoc().selectionIsAutoshapeOrImage();
     }
 }
