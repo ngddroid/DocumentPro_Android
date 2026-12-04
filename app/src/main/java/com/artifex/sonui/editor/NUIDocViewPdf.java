@@ -487,7 +487,7 @@ public class NUIDocViewPdf extends NUIDocView {
 
     public void flattenAnnotationsIntoPdf(String pdfPath) {
         Log.d("ANNOTATION_DEBUG", "flattenAnnotationsIntoPdf: path=" + pdfPath + ", count=" + mAnnotationViews.size());
-        if (mAnnotationViews.isEmpty()) {
+        if (mAnnotationViews.isEmpty() || !isNonEmptyPath(pdfPath)) {
             return;
         }
 
@@ -1800,41 +1800,44 @@ public class NUIDocViewPdf extends NUIDocView {
         super.preSave();
     }
 
+    static boolean isNonEmptyPath(String path) {
+        return path != null && !path.trim().isEmpty();
+    }
+
+    static void cleanupSidecarOnPrefinish(String sidecarPath, String backupPath, boolean isSaving) {
+        if (isSaving) {
+            if (isNonEmptyPath(backupPath)) {
+                new File(backupPath).delete();
+            }
+            return;
+        }
+
+        if (isNonEmptyPath(backupPath)) {
+            File backupFile = new File(backupPath);
+            if (isNonEmptyPath(sidecarPath) && backupFile.exists()) {
+                copyFile(backupFile, new File(sidecarPath));
+            }
+            if (backupFile.exists()) {
+                backupFile.delete();
+            }
+        } else if (isNonEmptyPath(sidecarPath)) {
+            File mainFile = new File(sidecarPath);
+            if (mainFile.exists()) {
+                mainFile.delete();
+            }
+        }
+    }
+
     @Override
     public void prefinish() {
         Log.d("ANNOTATION_DEBUG", "prefinish called, mIsSaving=" + mIsSaving);
         String sidecarPath = getAnnotationFilePath();
-
-        if (mIsSaving) {
-            // Document was saved successfully, commit the sidecar by deleting the backup
-            if (mSidecarBackupPath != null) {
-                new File(mSidecarBackupPath).delete();
-                Log.d("ANNOTATION_DEBUG", "prefinish: save successful, deleted backup");
-            }
-        } else {
-            // Document was DISCARDED or closed without saving
-            if (mSidecarBackupPath != null) {
-                // Restore from backup
-                File mainFile = new File(sidecarPath);
-                File backupFile = new File(mSidecarBackupPath);
-                if (backupFile.exists()) {
-                    copyFile(backupFile, mainFile);
-                    backupFile.delete();
-                    Log.d("ANNOTATION_DEBUG", "prefinish: discarded changes, restored sidecar from backup");
-                }
-            } else {
-                // No backup existed (it was a new sidecar), delete it
-                File mainFile = new File(sidecarPath);
-                if (mainFile.exists()) {
-                    mainFile.delete();
-                    Log.d("ANNOTATION_DEBUG", "prefinish: discarded changes, deleted new sidecar");
-                }
-            }
-        }
+        cleanupSidecarOnPrefinish(sidecarPath, mSidecarBackupPath, mIsSaving);
+        mSidecarBackupPath = null;
         super.prefinish();
     }
 
-    private void copyFile(File src, File dst) {
+    private static void copyFile(File src, File dst) {
         try (java.io.FileInputStream in = new java.io.FileInputStream(src);
                 java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
             byte[] buf = new byte[1024];

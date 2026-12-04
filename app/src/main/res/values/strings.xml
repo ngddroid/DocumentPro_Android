@@ -1420,9 +1420,9 @@
     <string name="bottom_nav_settings">Settings</string>
 
     <string name="onboarding_title_editing_tools">Multiple Editing Tools</string>
-    <string name="onboarding_title_all_in_one">All-in-one Documents</string>
-    <string name="onboarding_title_images_to_pdf">Images to PDF</string>
+    <string name="onboarding_title_all_in_one">All-in-One Documents</string>
+    <string name="onboarding_title_images_to_pdf">Image to PDF</string>
     <string name="onboarding_description_modify_text">View, manage and organize all your documents in one place.</string>
     <string name="onboarding_description_streamline">Convert your images to high quality PDF in just one tap. Fast, easy and secure.</string>
-    <string name="onboarding_description_convert_picture">Convert any picture into PDF with one tap</string>
+    <string name="onboarding_description_convert_picture">Convert any pictures into PDF with one tap</string>
 </resources>

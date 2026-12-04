@@ -174,4 +174,24 @@ public class MyApplication extends Application
         }
     }
 
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try {
+                com.bumptech.glide.Glide.get(this).trimMemory(level);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try {
+                com.bumptech.glide.Glide.get(this).clearMemory();
+            } catch (Exception ignored) {}
+        }
+    }
+
 }

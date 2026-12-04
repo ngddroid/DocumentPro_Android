@@ -29,9 +29,11 @@ public class LanguagePickerDialogAdapter extends RecyclerView.Adapter<LanguagePi
         this.languages_LanguagePickerDialog =
                 Constants.createArrayLanguage();
         this.mListener_LanguagePickerDialog = mListener;
-        this.lastPost_LanguagePickerDialog =
-                PreferenceUtils.getInstance(mContext)
-                        .getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
+        PreferenceUtils prefUtils = PreferenceUtils.getInstance(mContext);
+        this.lastPost_LanguagePickerDialog = Constants.resolveValidLanguageIndex(
+                this.languages_LanguagePickerDialog,
+                prefUtils.getInt(Constants.PREF_LANGUAGE_NUMBER, 0),
+                prefUtils.getString(Constants.PREF_LANGUAGE_KEY, ""));
     }
 
     @Override
@@ -46,6 +48,11 @@ public class LanguagePickerDialogAdapter extends RecyclerView.Adapter<LanguagePi
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder,
                                  int position) {
+        if (languages_LanguagePickerDialog == null
+                || position < 0
+                || position >= languages_LanguagePickerDialog.size()) {
+            return;
+        }
 
         LanguageModel language =
                 languages_LanguagePickerDialog.get(position);
@@ -65,16 +72,22 @@ public class LanguagePickerDialogAdapter extends RecyclerView.Adapter<LanguagePi
         }
 
         holder.itemView.setOnClickListener(view -> {
+            int clickedPosition = holder.getBindingAdapterPosition();
+            if (clickedPosition == RecyclerView.NO_POSITION) {
+                clickedPosition = holder.getAdapterPosition();
+            }
+            if (clickedPosition < 0 || clickedPosition >= getItemCount()) {
+                return;
+            }
 
             notifyItemChanged(lastPost_LanguagePickerDialog);
-            notifyItemChanged(holder.getAdapterPosition());
+            notifyItemChanged(clickedPosition);
 
-            lastPost_LanguagePickerDialog =
-                    holder.getAdapterPosition();
+            lastPost_LanguagePickerDialog = clickedPosition;
 
             if (mListener_LanguagePickerDialog != null) {
                 mListener_LanguagePickerDialog
-                        .onItemSelect(holder.getAdapterPosition());
+                        .onItemSelect(clickedPosition);
             }
         });
     }

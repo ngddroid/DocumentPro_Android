@@ -32,23 +32,34 @@ public class LanguageSelectionDialog extends Dialog {
         super(context);
         setContentView(R.layout.dialog_select_language);
         this.context = context;
-        selectedLanguageIndex = PreferenceUtils.getInstance(this.context).getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
-        languageRecyclerView = findViewById(R.id.rcv_list);
+        PreferenceUtils prefUtils = PreferenceUtils.getInstance(this.context);
         final ArrayList<LanguageModel> arrayList = Constants.createArrayLanguage();
-        adalanguageAdapterter = new LanguagePickerDialogAdapter(getContext(), lang -> selectedLanguageIndex = lang);
+        final String savedLangKey = prefUtils.getString(Constants.PREF_LANGUAGE_KEY, "");
+        selectedLanguageIndex = Constants.resolveValidLanguageIndex(
+                arrayList, prefUtils.getInt(Constants.PREF_LANGUAGE_NUMBER, 0), savedLangKey);
+        languageRecyclerView = findViewById(R.id.rcv_list);
+        adalanguageAdapterter = new LanguagePickerDialogAdapter(getContext(), lang -> selectedLanguageIndex =
+                Constants.resolveValidLanguageIndex(arrayList, lang, savedLangKey));
         languageRecyclerView.setLayoutManager(new LinearLayoutManager(this.context, LinearLayoutManager.VERTICAL, false));
         languageRecyclerView.setAdapter(adalanguageAdapterter);
         findViewById(R.id.tv_ok).setOnClickListener(view1 -> {
+            ArrayList<LanguageModel> currentLanguages = Constants.createArrayLanguage();
+            if (currentLanguages == null || currentLanguages.isEmpty()) {
+                return;
+            }
             loadingDialog = new AppLoadingDialog(this.context);
             loadingDialog.setMessage(this.context.getString(R.string.action_loading));
             loadingDialog.show();
             view1.setEnabled(false);
 
-            String langKey = Constants.createArrayLanguage().get(selectedLanguageIndex).getKeyLanguage_LanModel();
-            PreferenceUtils.getInstance(this.context).setBoolean(Constants.PREF_LANGUAGE_SET, true);
-            PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_NAME, Constants.createArrayLanguage().get(selectedLanguageIndex).getNameLanguage_LanModel());
-            PreferenceUtils.getInstance(this.context).setString(Constants.PREF_LANGUAGE_KEY, langKey);
-            PreferenceUtils.getInstance(this.context).setInt(Constants.PREF_LANGUAGE_NUMBER, selectedLanguageIndex);
+            selectedLanguageIndex = Constants.resolveValidLanguageIndex(
+                    currentLanguages, selectedLanguageIndex, prefUtils.getString(Constants.PREF_LANGUAGE_KEY, ""));
+            LanguageModel selectedLanguage = currentLanguages.get(selectedLanguageIndex);
+            String langKey = selectedLanguage.getKeyLanguage_LanModel();
+            prefUtils.setBoolean(Constants.PREF_LANGUAGE_SET, true);
+            prefUtils.setString(Constants.PREF_LANGUAGE_NAME, selectedLanguage.getNameLanguage_LanModel());
+            prefUtils.setString(Constants.PREF_LANGUAGE_KEY, langKey);
+            prefUtils.setInt(Constants.PREF_LANGUAGE_NUMBER, selectedLanguageIndex);
 
             LocaleManagerHelper.applyLocale(this.context, langKey);
             LocaleManagerHelper.applyLocale(this.context.getApplicationContext(), langKey);

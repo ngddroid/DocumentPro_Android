@@ -203,6 +203,28 @@ public class Constants {
         return arrayList;
     }
 
+    /**
+     * Returns a valid index within {@code languages}, falling back to {@code fallbackKey} or 0
+     * if {@code index} is out of bounds (e.g. saved from an older app version with a different list size).
+     */
+    public static int resolveValidLanguageIndex(ArrayList<LanguageModel> languages, int index, String fallbackKey) {
+        if (languages == null || languages.isEmpty()) {
+            return 0;
+        }
+        if (index >= 0 && index < languages.size()) {
+            return index;
+        }
+        if (fallbackKey != null && !fallbackKey.isEmpty()) {
+            for (int i = 0; i < languages.size(); i++) {
+                LanguageModel item = languages.get(i);
+                if (item != null && fallbackKey.equalsIgnoreCase(item.getKeyLanguage_LanModel())) {
+                    return i;
+                }
+            }
+        }
+        return 0;
+    }
+
     public static ArrayList<CodeColorModel> getColorTextList() {
         ArrayList<CodeColorModel> arrayList = new ArrayList<>();
         arrayList.add(new CodeColorModel(R.drawable.bg_color1, "#000000", false));

@@ -29,8 +29,11 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
     public LanguageListAdapter(Context mContext, LanguageClickListener mListener) {
         this.mContext_LanguageList = mContext;
         this.languages_LanguageList = Constants.createArrayLanguage();
-        this.selectedItem_LanguageList = PreferenceUtils.getInstance(mContext)
-                .getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
+        PreferenceUtils prefUtils = PreferenceUtils.getInstance(mContext);
+        this.selectedItem_LanguageList = Constants.resolveValidLanguageIndex(
+                this.languages_LanguageList,
+                prefUtils.getInt(Constants.PREF_LANGUAGE_NUMBER, 0),
+                prefUtils.getString(Constants.PREF_LANGUAGE_KEY, ""));
         this.listener_LanguageList = mListener;
     }
 
@@ -86,7 +89,7 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
                 position = getAdapterPosition();
             }
 
-            if (position != RecyclerView.NO_POSITION && position != selectedItem_LanguageList) {
+            if (position >= 0 && position < getItemCount() && position != selectedItem_LanguageList) {
                 int previousSelected = selectedItem_LanguageList;
                 selectedItem_LanguageList = position;
                 notifyItemChanged(previousSelected);
@@ -99,6 +102,9 @@ public class LanguageListAdapter extends RecyclerView.Adapter<LanguageListAdapte
         }
 
         public void bind(int position) {
+            if (languages_LanguageList == null || position < 0 || position >= languages_LanguageList.size()) {
+                return;
+            }
             LanguageModel language = languages_LanguageList.get(position);
 
             tvLang_LanguageList.setText(language.getNameLanguage_LanModel());

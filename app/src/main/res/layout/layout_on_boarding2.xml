@@ -1,71 +1,71 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:overScrollMode="never">
+    android:background="@color/white">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideline_image_bottom"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="30dp"
-        android:paddingBottom="160dp">
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.44" />
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/iv_bg"
-            android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/onboarding_img1" />
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/iv_bg"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/onboarding_img_2"
+        app:layout_constraintBottom_toTopOf="@id/guideline_image_bottom"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/title_tv2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:fontFamily="@font/inter_bold"
-            android:gravity="start"
-            android:text="@string/onboarding_title_all_in_one"
-            android:textColor="@color/app_text_black"
-            android:textSize="26sp" />
+    <View
+        android:id="@+id/view_bottom_fade"
+        android:layout_width="0dp"
+        android:layout_height="114dp"
+        android:background="@drawable/bg_onboarding_bottom_fade"
+        app:layout_constraintBottom_toBottomOf="@id/iv_bg"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/subtitle_tv2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="15dp"
-            android:fontFamily="@font/inter_medium"
-            android:gravity="start"
-            android:text="@string/onboarding_description_streamline"
-            android:textColor="@color/app_text_gray"
-            android:textSize="15sp" />
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/title_tv2"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="start"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:text="@string/onboarding_title_editing_tools"
+        android:textColor="#151722"
+        android:textSize="22sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/guideline_image_bottom" />
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:orientation="vertical">
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/subtitle_tv2"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="start"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="3"
+        android:text="@string/onboarding_description_modify_text"
+        android:textColor="#6B7280"
+        android:textSize="13.5sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/title_tv2" />
 
-            <com.airbnb.lottie.LottieAnimationView
-                android:id="@+id/lottie_swipe_left"
-                android:layout_width="@dimen/_150sdp"
-                android:layout_height="@dimen/_150sdp"
-                app:lottie_autoPlay="true"
-                app:lottie_loop="true"
-                android:layout_marginTop="@dimen/_30sdp"
-                app:lottie_rawRes="@raw/swipe_left" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/inter_medium"
-                android:text="Swipe left"
-                android:textColor="@color/app_text_gray"
-                android:textSize="15sp" />
-        </LinearLayout>
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -2,7 +2,11 @@ package com.arkay.gkinhindi.ui.activities;
 
 import android.content.Intent;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,8 +16,10 @@ import android.view.animation.TranslateAnimation;
 import android.widget.LinearLayout;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatTextView;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -120,7 +126,11 @@ public class OnBoardActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(
+                this,
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        );
         setContentView(R.layout.activity_onboarding_screen);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -170,6 +180,7 @@ public class OnBoardActivity extends AppCompatActivity {
             this.listView.add(this.viewGuide1);
             this.titlePageOneText = this.viewGuide1.findViewById(R.id.title_tv);
             this.descriptionPageOneText = this.viewGuide1.findViewById(R.id.subtitle_tv);
+            applyTitleHighlight(this.titlePageOneText, "All-in-One", true);
         }
 
         // Full Screen Native Ad 1 (after Page 1) - only include when enabled
@@ -207,6 +218,7 @@ public class OnBoardActivity extends AppCompatActivity {
             this.listView.add(this.viewGuide2);
             this.titlePageTwoText = this.viewGuide2.findViewById(R.id.title_tv2);
             this.descriptionPageTwoText = this.viewGuide2.findViewById(R.id.subtitle_tv2);
+            applyTitleHighlight(this.titlePageTwoText, "Editing Tools", false);
         }
 
         // Full Screen Native Ad 2 (after Page 2) - only include when enabled
@@ -244,6 +256,7 @@ public class OnBoardActivity extends AppCompatActivity {
             this.listView.add(this.viewGuide3);
             this.titlePageThreeText = this.viewGuide3.findViewById(R.id.title_tv3);
             this.descriptionPageThreeText = this.viewGuide3.findViewById(R.id.subtitle_tv3);
+            applyTitleHighlight(this.titlePageThreeText, "PDF", false);
         }
 
         if (nextButtonLayout != null) {
@@ -442,6 +455,49 @@ public class OnBoardActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Highlights the target phrase (or fallback leading/trailing segment for localized strings)
+     * in brand blue to match the two-tone onboarding title style.
+     */
+    private void applyTitleHighlight(AppCompatTextView textView, String targetPhrase, boolean highlightLeadingFallback) {
+        if (textView == null || textView.getText() == null) return;
+        String text = textView.getText().toString();
+        if (text.isEmpty()) return;
+
+        int start = -1;
+        int end = -1;
+        if (targetPhrase != null && !targetPhrase.isEmpty()) {
+            int idx = text.toLowerCase(java.util.Locale.ROOT).indexOf(targetPhrase.toLowerCase(java.util.Locale.ROOT));
+            if (idx >= 0) {
+                start = idx;
+                end = idx + targetPhrase.length();
+            }
+        }
+
+        if (start < 0) {
+            if (highlightLeadingFallback) {
+                int firstSpace = text.indexOf(' ');
+                if (firstSpace > 0) {
+                    start = 0;
+                    end = firstSpace;
+                }
+            } else {
+                int firstSpace = text.indexOf(' ');
+                if (firstSpace > 0 && firstSpace + 1 < text.length()) {
+                    start = firstSpace + 1;
+                    end = text.length();
+                }
+            }
+        }
+
+        if (start >= 0 && end > start && end <= text.length()) {
+            SpannableString spannable = new SpannableString(text);
+            int blueColor = ContextCompat.getColor(this, R.color.app_blue);
+            spannable.setSpan(new ForegroundColorSpan(blueColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            textView.setText(spannable);
+        }
+    }
+
     public final void updateIndicator(View view, boolean selected) {
         int idResource;
         int width;
@@ -449,10 +505,10 @@ public class OnBoardActivity extends AppCompatActivity {
             Resources resources = getResources();
             if (selected) {
                 idResource = R.drawable.shape_blue_indicator;
-                width = (int) (32 * resources.getDisplayMetrics().density);
+                width = (int) (20 * resources.getDisplayMetrics().density);
             } else {
                 idResource = R.drawable.shape_gray_indicator;
-                width = (int) (12 * resources.getDisplayMetrics().density);
+                width = (int) (6 * resources.getDisplayMetrics().density);
             }
             view.setBackground(ResourcesCompat.getDrawable(resources, idResource, null));
             ViewGroup.LayoutParams layoutParams = view.getLayoutParams();

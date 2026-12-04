@@ -431,22 +431,74 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
         }
     }
 
-    private void a(String var1) {
-        this.ah = com.artifex.solib.k.a(this.activity(), var1);
-        Point var4 = Utilities.getRealScreenSize(this.activity());
-        int var2 = Math.max(var4.x, var4.y);
-        int var3 = var2 * 120 / 100;
-        OVERSIZE_MARGIN = (var3 - var2) / 2;
-        var2 = 0;
-        while (true) {
-            SOBitmap[] var5 = this.S;
-            if (var2 >= var5.length) {
-                return;
-            }
-
-            var5[var2] = this.ah.a(var3, var3);
-            ++var2;
+    static int[] buildBitmapAllocationCandidates(int maxScreenDimension) {
+        if (maxScreenDimension <= 0) {
+            return new int[0];
         }
+        int oversized = Math.max(1, maxScreenDimension * 120 / 100);
+        int normal = Math.max(1, maxScreenDimension);
+        int eighty = Math.max(1, maxScreenDimension * 80 / 100);
+        int sixtyFive = Math.max(1, maxScreenDimension * 65 / 100);
+        int fifty = Math.max(1, maxScreenDimension * 50 / 100);
+        int thirtyFive = Math.max(1, maxScreenDimension * 35 / 100);
+        return new int[] { oversized, normal, eighty, sixtyFive, fifty, thirtyFive };
+    }
+
+    static int computeOversizeMargin(int allocatedDimension, int maxScreenDimension) {
+        return Math.max(0, (allocatedDimension - maxScreenDimension) / 2);
+    }
+
+    private void reclaimMemoryBeforeRetry() {
+        this.q();
+        Context ctx = this.getContext();
+        if (ctx != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try {
+                com.bumptech.glide.Glide.get(ctx.getApplicationContext()).clearMemory();
+            } catch (Exception ignored) {}
+        }
+        System.gc();
+    }
+
+    private boolean tryAllocateRenderBitmaps(int dimension) {
+        for (int i = 0; i < this.S.length; ++i) {
+            this.S[i] = this.ah.a(dimension, dimension);
+            if (this.S[i] == null || this.S[i].a() == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void a(String var1) {
+        Activity hostActivity = this.activity();
+        if (hostActivity == null || this.mFinished) {
+            return;
+        }
+        this.ah = com.artifex.solib.k.a(hostActivity, var1);
+        if (this.ah == null) {
+            return;
+        }
+        // Release any previously allocated render buffers before allocating a fresh pair.
+        this.q();
+
+        Point realSize = Utilities.getRealScreenSize(hostActivity);
+        int maxScreenDimension = Math.max(realSize.x, realSize.y);
+        int[] candidates = buildBitmapAllocationCandidates(maxScreenDimension);
+        for (int i = 0; i < candidates.length; i++) {
+            int candidateDim = candidates[i];
+            try {
+                if (tryAllocateRenderBitmaps(candidateDim)) {
+                    OVERSIZE_MARGIN = computeOversizeMargin(candidateDim, maxScreenDimension);
+                    return;
+                }
+                reclaimMemoryBeforeRetry();
+            } catch (OutOfMemoryError oom) {
+                Log.w("NUIDocView", "OOM allocating render bitmaps at " + candidateDim + "px, retrying smaller", oom);
+                reclaimMemoryBeforeRetry();
+            }
+        }
+        OVERSIZE_MARGIN = 0;
+        Log.e("NUIDocView", "Failed to allocate render bitmaps after memory fallback");
     }
 
     private void a(final boolean var1) {
@@ -1128,7 +1180,9 @@ public class NUIDocView extends FrameLayout implements OnClickListener, DocViewH
             }
 
             if (var4[var2] != null) {
-                var4[var2].a().recycle();
+                if (var4[var2].a() != null && !var4[var2].a().isRecycled()) {
+                    var4[var2].a().recycle();
+                }
                 this.S[var2] = null;
             }
 

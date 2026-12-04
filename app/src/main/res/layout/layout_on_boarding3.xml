@@ -1,45 +1,71 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:overScrollMode="never">
+    android:background="@color/white">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideline_image_bottom"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="30dp"
-        android:paddingBottom="160dp">
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.44" />
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/iv_bg"
-            android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/onboarding_img3" />
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/iv_bg"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/onboarding_img_3"
+        app:layout_constraintBottom_toTopOf="@id/guideline_image_bottom"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/title_tv3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:fontFamily="@font/inter_bold"
-            android:gravity="start"
-            android:text="@string/onboarding_title_images_to_pdf"
-            android:textColor="@color/app_text_black"
-            android:textSize="26sp" />
+    <View
+        android:id="@+id/view_bottom_fade"
+        android:layout_width="0dp"
+        android:layout_height="114dp"
+        android:background="@drawable/bg_onboarding_bottom_fade"
+        app:layout_constraintBottom_toBottomOf="@id/iv_bg"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/subtitle_tv3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="15dp"
-            android:fontFamily="@font/inter_medium"
-            android:gravity="start"
-            android:text="@string/onboarding_description_convert_picture"
-            android:textColor="@color/app_text_gray"
-            android:textSize="15sp" />
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/title_tv3"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="start"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:text="@string/onboarding_title_images_to_pdf"
+        android:textColor="#151722"
+        android:textSize="22sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/guideline_image_bottom" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/subtitle_tv3"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="start"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="3"
+        android:text="@string/onboarding_description_convert_picture"
+        android:textColor="#6B7280"
+        android:textSize="13.5sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/title_tv3" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

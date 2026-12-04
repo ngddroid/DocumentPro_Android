@@ -18,10 +18,12 @@ import com.arkay.gkinhindi.LocaleManagerHelper;
 import com.arkay.gkinhindi.PreferenceUtils;
 import com.arkay.gkinhindi.R;
 import com.arkay.gkinhindi.adapter_reader.LanguageListAdapter;
+import com.arkay.gkinhindi.model_reader.LanguageModel;
 import com.arkay.gkinhindi.ui.activities.MainActivity;
 import com.arkay.gkinhindi.ui.activities.OnBoardActivity;
 import com.hjq.language.MultiLanguages;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class LanguageSelectionActivity extends ActivityBase {
@@ -39,8 +41,12 @@ public class LanguageSelectionActivity extends ActivityBase {
 
         setContentView(R.layout.layout_lang_picker);
 
-        // Initialize from saved language preference so selection doesn't reset to 0
-        selectedLocaleIndex = PreferenceUtils.getInstance(this).getInt(Constants.PREF_LANGUAGE_NUMBER, 0);
+        // Initialize from saved language preference, clamped to the current language list bounds
+        PreferenceUtils prefUtils = PreferenceUtils.getInstance(this);
+        final ArrayList<LanguageModel> languages = Constants.createArrayLanguage();
+        final String savedLangKey = prefUtils.getString(Constants.PREF_LANGUAGE_KEY, "");
+        selectedLocaleIndex = Constants.resolveValidLanguageIndex(
+                languages, prefUtils.getInt(Constants.PREF_LANGUAGE_NUMBER, 0), savedLangKey);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.lay_locale_picker_root), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -50,7 +56,8 @@ public class LanguageSelectionActivity extends ActivityBase {
 
         // Setup RecyclerView
         rcvLocales = findViewById(R.id.rv_locale_list);
-        localeAdapter = new LanguageListAdapter(this, index -> selectedLocaleIndex = index);
+        localeAdapter = new LanguageListAdapter(this, index -> selectedLocaleIndex =
+                Constants.resolveValidLanguageIndex(languages, index, savedLangKey));
 
         rcvLocales.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false));
         rcvLocales.setAdapter(localeAdapter);
@@ -70,14 +77,22 @@ public class LanguageSelectionActivity extends ActivityBase {
 
         // Apply selected language
         findViewById(R.id.btn_apply_locale).setOnClickListener(v -> {
+            ArrayList<LanguageModel> currentLanguages = Constants.createArrayLanguage();
+            if (currentLanguages == null || currentLanguages.isEmpty()) {
+                return;
+            }
+
             loadingDialog = new com.arkay.gkinhindi.ui.dialog.AppLoadingDialog(LanguageSelectionActivity.this);
             loadingDialog.setMessage(getString(R.string.action_loading));
             loadingDialog.show();
             v.setEnabled(false);
 
             PreferenceUtils utils = PreferenceUtils.getInstance(LanguageSelectionActivity.this);
-            String langKey = Constants.createArrayLanguage().get(selectedLocaleIndex).getKeyLanguage_LanModel();
-            String langName = Constants.createArrayLanguage().get(selectedLocaleIndex).getNameLanguage_LanModel();
+            selectedLocaleIndex = Constants.resolveValidLanguageIndex(
+                    currentLanguages, selectedLocaleIndex, utils.getString(Constants.PREF_LANGUAGE_KEY, ""));
+            LanguageModel selectedLanguage = currentLanguages.get(selectedLocaleIndex);
+            String langKey = selectedLanguage.getKeyLanguage_LanModel();
+            String langName = selectedLanguage.getNameLanguage_LanModel();
 
             utils.setBoolean(Constants.PREF_LANGUAGE_SET, true);
             utils.setString(Constants.PREF_LANGUAGE_NAME, langName);
