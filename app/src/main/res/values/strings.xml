@@ -1017,7 +1017,7 @@
 
     //ToolBar Tittle
     <string name="toolbar_title_select_file">Select a file</string>
-    <string name="toolbar_title_choose_language">Choose Language</string>
+    <string name="toolbar_title_choose_language">Choose Native Language</string>
     <string name="message_recent_files_empty">Your recently viewed files will appear here</string>
 
     <string name="share_app_title">My application name</string>
