@@ -53,7 +53,7 @@ public class Constants {
     public static String DOC_APP_FATAL = "PDF READER FATAL";
 
     public static String PRIVACY_POLICY_URL = "https://arkayapps-document-reader.web.app/privacy_policy.html";
-    public static String TERMS_CONDITIONS_URL = "https://arkayapps-document-reader.web.app/terms_conditions.html";
+    public static String TERMS_CONDITIONS_URL = "https://arkayapps-document-reader.web.app/terms_of_condition.html";
 
     public static String getAppStoreUrl(android.content.Context context) {
         return "https://play.google.com/store/apps/details?id=" + context.getPackageName();
