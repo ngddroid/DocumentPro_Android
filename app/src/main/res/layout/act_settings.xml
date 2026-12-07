@@ -538,7 +538,7 @@
                     app:layout_constraintEnd_toStartOf="@+id/tv_privacy_policy"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:srcCompat="@drawable/ic_settings_privacy"
+                    app:srcCompat="@drawable/ic_settings_terms"
                     app:tint="@color/tint_settings_icon_unselected" />
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -550,6 +550,43 @@
                     android:layout_marginEnd="20dp"
                     android:gravity="left|center_vertical|center_horizontal|center|start"
                     android:text="@string/privacy_policy"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/app_primary_text"
+                    android:textSize="14sp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/cl_terms_conditions"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:visibility="visible">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:scaleType="fitXY"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/tv_terms_conditions"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:srcCompat="@drawable/ic_settings_terms"
+                    app:tint="@color/tint_settings_icon_unselected" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tv_terms_conditions"
+                    style="@style/FontMedium"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="56dp"
+                    android:layout_marginEnd="20dp"
+                    android:gravity="left|center_vertical|center_horizontal|center|start"
+                    android:text="@string/terms_conditions"
                     android:textAlignment="viewStart"
                     android:textColor="@color/app_primary_text"
                     android:textSize="14sp"

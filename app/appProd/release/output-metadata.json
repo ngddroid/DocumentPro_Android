@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 204,
-      "versionName": "204.0",
+      "versionCode": 208,
+      "versionName": "208.0",
       "outputFile": "app-appProd-release.apk"
     }
   ],

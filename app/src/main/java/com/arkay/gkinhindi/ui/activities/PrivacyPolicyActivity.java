@@ -29,12 +29,15 @@ import com.arkay.gkinhindi.R;
 
 public class PrivacyPolicyActivity extends AppCompatActivity {
 
+    public static final String EXTRA_IS_TERMS = "extra_is_terms";
     private static final String TAG = "PrivacyPolicyActivity";
     private static final String LOCAL_ASSET_URL = "file:///android_asset/privacy_policy.html";
+    private static final String LOCAL_TERMS_ASSET_URL = "file:///android_asset/terms_conditions.html";
 
     private WebView webView;
     private ProgressBar progressBar;
     private boolean isFallbackLoaded = false;
+    private boolean isTerms = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -47,6 +50,7 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
             return insets;
         });
 
+        isTerms = getIntent() != null && getIntent().getBooleanExtra(EXTRA_IS_TERMS, false);
         initViews();
         setupWebView();
         setupBackPress();
@@ -56,6 +60,10 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
     private void initViews() {
         progressBar = findViewById(R.id.pb_loading);
         webView = findViewById(R.id.web_view);
+        android.widget.TextView tvName = findViewById(R.id.tv_name);
+        if (tvName != null && isTerms) {
+            tvName.setText(R.string.terms_conditions);
+        }
 
         findViewById(R.id.iv_back).setOnClickListener(v -> finish());
     }
@@ -138,7 +146,7 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
             return;
         }
 
-        String liveUrl = Constants.PRIVACY_POLICY_URL;
+        String liveUrl = isTerms ? Constants.TERMS_CONDITIONS_URL : Constants.PRIVACY_POLICY_URL;
         if (liveUrl != null && !liveUrl.trim().isEmpty()) {
             Log.d(TAG, "Attempting to load live Privacy Policy URL: " + liveUrl);
             webView.loadUrl(liveUrl);
@@ -151,8 +159,9 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
     private void loadLocalFallback() {
         if (!isFallbackLoaded) {
             isFallbackLoaded = true;
-            Log.d(TAG, "Loading local privacy policy fallback: " + LOCAL_ASSET_URL);
-            webView.post(() -> webView.loadUrl(LOCAL_ASSET_URL));
+            String fallbackUrl = isTerms ? LOCAL_TERMS_ASSET_URL : LOCAL_ASSET_URL;
+            Log.d(TAG, "Loading local fallback: " + fallbackUrl);
+            webView.post(() -> webView.loadUrl(fallbackUrl));
         }
     }
 

@@ -1065,6 +1065,20 @@ public class Utils {
         }
     }
 
+    public static void openTermsConditions(Context context) {
+        if (context == null) return;
+        try {
+            Intent intent = new Intent(context, com.arkay.gkinhindi.ui.activities.PrivacyPolicyActivity.class);
+            intent.putExtra(com.arkay.gkinhindi.ui.activities.PrivacyPolicyActivity.EXTRA_IS_TERMS, true);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public static void shareApp(Activity context) {
         try {
             Intent i = new Intent(Intent.ACTION_SEND);

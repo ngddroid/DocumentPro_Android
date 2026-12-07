@@ -85,6 +85,7 @@ public class FragmentSetting extends Fragment implements View.OnClickListener {
         view.findViewById(R.id.cl_language_options).setOnClickListener(this);
         view.findViewById(R.id.cl_feedback).setOnClickListener(this);
         view.findViewById(R.id.cl_privacy_policy).setOnClickListener(this);
+        view.findViewById(R.id.cl_terms_conditions).setOnClickListener(this);
         view.findViewById(R.id.cl_dark_mode).setOnClickListener(this);
         view.findViewById(R.id.iv_back).setOnClickListener(this);
 
@@ -123,6 +124,8 @@ public class FragmentSetting extends Fragment implements View.OnClickListener {
             Utils.feedbackApp(activityContext);
         } else if (idView == R.id.cl_privacy_policy) {
             Utils.openPrivacyPolicy(activityContext);
+        } else if (idView == R.id.cl_terms_conditions) {
+            Utils.openTermsConditions(activityContext);
         } else if (idView == R.id.iv_back) {
             if (activityContext != null) {
                 activityContext.onBackPressed();

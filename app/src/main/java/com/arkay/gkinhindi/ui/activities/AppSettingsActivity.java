@@ -114,6 +114,7 @@ public class AppSettingsActivity extends AppCompatActivity implements View.OnCli
         findViewById(R.id.cl_request).setOnClickListener(this);
         findViewById(R.id.cl_feedback).setOnClickListener(this);
         findViewById(R.id.cl_privacy_policy).setOnClickListener(this);
+        findViewById(R.id.cl_terms_conditions).setOnClickListener(this);
         findViewById(R.id.cl_dark_mode).setOnClickListener(this);
     }
 
@@ -144,6 +145,9 @@ public class AppSettingsActivity extends AppCompatActivity implements View.OnCli
         } else if (idView == R.id.cl_privacy_policy) {
             com.arkay.gkinhindi.utils.AnalyticsHelper.logEvent("click_privacy_policy", null);
             Utils.openPrivacyPolicy(this);
+        } else if (idView == R.id.cl_terms_conditions) {
+            com.arkay.gkinhindi.utils.AnalyticsHelper.logEvent("click_terms_conditions", null);
+            Utils.openTermsConditions(this);
         }
 
     }
