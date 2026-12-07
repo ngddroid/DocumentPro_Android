@@ -394,9 +394,8 @@ public class OnBoardActivity extends AppCompatActivity {
         View currentView = listView.get(position);
 
         if (currentView == viewFullAd1 || currentView == viewFullAd2) {
-            if (bottomContainer != null) bottomContainer.setVisibility(View.VISIBLE);
+            if (bottomContainer != null) bottomContainer.setVisibility(View.GONE);
             if (adContainer != null) adContainer.setVisibility(View.GONE);
-            if (nextButtonText != null) nextButtonText.setText(R.string.action_next);
             return;
         }
 
