@@ -13,8 +13,8 @@ android {
         applicationId "com.arkay.gkinhindi"
         minSdk 24
         targetSdk 36
-        versionCode 208
-        versionName "208.0"
+        versionCode 210
+        versionName "210.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
